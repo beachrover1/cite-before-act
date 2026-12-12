@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cite-Before-Act pitch</title>
+<style>
+@font-face { font-family: 'Fraunces'; src: url('fonts/fraunces-latin-full-normal.woff2') format('woff2'); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: 'Fraunces'; src: url('fonts/fraunces-latin-full-italic.woff2') format('woff2'); font-weight: 100 900; font-style: italic; }
+@font-face { font-family: 'Hanken'; src: url('fonts/hanken-grotesk-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+@font-face { font-family: 'Plex'; src: url('fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Plex'; src: url('fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
+:root {
+  --bg: #06080c; --s1: #0b0f15; --s2: #10151d; --s3: #18202c; --line: rgba(236,231,219,.09); --line2: rgba(236,231,219,.18);
+  --ink: #ece7db; --ink2: #a9afbb; --ink3: #737b8a; --ink4: #454c59; --gold: #c8a45c; --good: #2fc24a; --warn: #fbb315; --serious: #f18a59; --crit: #e5484d; --info: #4a9bf0;
+  --display: 'Fraunces', Georgia, serif; --sans: 'Hanken', system-ui, sans-serif; --mono: 'Plex', Menlo, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+#bg { position: absolute; inset: 0; }
+.scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; will-change: transform, opacity, filter; }
+.abs { position: absolute; }
+.mono { font-family: var(--mono); }
+.eyebrow { font: 500 22px/1 var(--mono); letter-spacing: .32em; text-transform: uppercase; color: var(--gold); }
+em { font-style: italic; color: var(--gold); }
+.w { white-space: pre; }
+svg { display: block; }
+.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgba(0,0,0,.55) 100%); }
+#fade { position: absolute; inset: 0; background: #000; opacity: 0; }
+#progress { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: linear-gradient(90deg, rgba(200,164,92,.25), var(--gold)); transform-origin: 0 50%; transform: scaleX(0); }
+#caption { position: absolute; left: 0; right: 0; bottom: 54px; text-align: center; }
+#caption span { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap; opacity: 0; font: 450 30px/1.3 var(--sans); color: var(--ink2); padding: 10px 26px; border-radius: 999px; background: rgba(6,8,12,.62); border: 1px solid var(--line); }
+#mark { position: absolute; left: 64px; top: 54px; display: flex; align-items: center; gap: 14px; opacity: 0; font: 500 17px/1 var(--mono); letter-spacing: .26em; color: var(--ink3); text-transform: uppercase; }
+
+/* ---------- Scene 1 ---------- */
+#s1 .eyebrow { left: 0; right: 0; top: 104px; text-align: center; }
+.dcard { left: 830px; top: 200px; width: 260px; height: 350px; border-radius: 18px; background: linear-gradient(180deg, #ece7db, #cfc9bb); color: #1a1e26; padding: 26px 24px; box-shadow: 0 40px 90px rgba(0,0,0,.65); opacity: 0; }
+.dcard .dt { font: 600 23px/1.15 var(--sans); letter-spacing: -.01em; min-height: 54px; }
+.dcard .dp { font: 500 15px/1 var(--mono); letter-spacing: .1em; color: #6b6558; margin: 12px 0 18px; text-transform: uppercase; }
+.dcard i { display: block; height: 7px; border-radius: 4px; background: rgba(26,30,38,.2); margin-bottom: 13px; }
+#s1 #p1 { left: 0; right: 0; top: 650px; text-align: center; font: 400 128px/1 var(--display); letter-spacing: -.035em; font-variation-settings: 'opsz' 144; }
+#p1 .w { display: inline-block; opacity: 0; }
+.pages { left: 0; right: 0; top: 826px; text-align: center; font: 500 30px/1 var(--mono); letter-spacing: .2em; color: var(--ink2); text-transform: uppercase; opacity: 0; }
+.pages b { color: var(--ink); font-weight: 500; font-size: 40px; letter-spacing: .04em; }
+.ai-card { left: 460px; top: 210px; width: 1000px; border-radius: 28px; background: linear-gradient(180deg, rgba(24,32,44,.92), rgba(11,15,21,.94)); border: 1px solid var(--line2); box-shadow: 0 50px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(74,155,240,.06); padding: 34px 44px 40px; }
+.ai-head { display: flex; align-items: center; gap: 16px; font: 500 22px/1 var(--mono); color: var(--ink2); letter-spacing: .04em; padding-bottom: 26px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.ai-head .orb { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #b9d6ff, #4a9bf0 55%, #1d4f9c); box-shadow: 0 0 22px rgba(74,155,240,.9); }
+.ai-head i { font-style: normal; color: var(--ink3); }
+.ai-head .timer { margin-left: auto; color: var(--ink); }
+.claim { position: relative; display: flex; align-items: center; gap: 22px; height: 98px; border-bottom: 1px solid var(--line); font: 500 42px/1 var(--sans); letter-spacing: -.01em; }
+.claim:last-child { border-bottom: 0; }
+.claim .ic { position: relative; width: 44px; height: 44px; flex: none; }
+.claim .ic > * { position: absolute; inset: 0; }
+.claim .ok { border-radius: 50%; background: rgba(47,194,74,.16); border: 1.5px solid rgba(47,194,74,.7); display: grid; place-items: center; }
+.claim .bad { border-radius: 50%; background: rgba(229,72,77,.16); border: 1.5px solid var(--crit); display: grid; place-items: center; opacity: 0; font: 600 26px/1 var(--mono); color: var(--crit); }
+.claim .txt { white-space: nowrap; }
+.claim .chips { margin-left: auto; position: relative; width: 300px; height: 44px; }
+.chip { position: absolute; right: 0; top: 0; height: 44px; padding: 0 18px; border-radius: 999px; display: inline-flex; align-items: center; gap: 10px; font: 500 19px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; border: 1px solid var(--line2); color: var(--ink3); }
+.chip.amber { color: var(--warn); border-color: rgba(251,179,21,.5); background: rgba(251,179,21,.08); opacity: 0; }
+.chip.red { color: var(--crit); border-color: rgba(229,72,77,.6); background: rgba(229,72,77,.1); opacity: 0; }
+#s1 h1 { left: 0; right: 0; top: 690px; text-align: center; font: 400 150px/1 var(--display); letter-spacing: -.035em; font-variation-settings: 'opsz' 144; }
+#s1 h1 .w { display: inline-block; opacity: 0; }
+
+/* ---------- Scene 2 ---------- */
+.lockup { left: 0; right: 0; top: 96px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.lockup .name { font: 400 92px/1 var(--display); letter-spacing: -.03em; font-variation-settings: 'opsz' 144; }
+.lockup .sub { font: 500 20px/1 var(--mono); letter-spacing: .5em; color: var(--ink3); text-transform: uppercase; }
+.intake { left: 480px; top: 418px; width: 960px; height: 104px; border-radius: 24px; background: rgba(16,21,29,.92); border: 1px solid var(--line2); display: flex; align-items: center; padding: 0 14px 0 34px; gap: 20px; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.intake .lbl { font: 500 18px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); }
+.intake .val { font: 500 40px/1 var(--sans); min-width: 10px; white-space: nowrap; }
+.intake .caret { width: 3px; height: 44px; background: var(--gold); margin-left: -12px; }
+.intake .btn { margin-left: auto; height: 76px; padding: 0 36px; border-radius: 16px; background: var(--ink); color: #0b0f15; font: 650 30px/1 var(--sans); display: flex; align-items: center; gap: 14px; position: relative; overflow: hidden; }
+.intake .ripple { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: rgba(200,164,92,.75); opacity: 0; }
+#cursor { left: 1500px; top: 720px; width: 44px; height: 44px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.6)); }
+.tools { left: 0; right: 0; top: 548px; display: flex; justify-content: center; gap: 14px; }
+.tool { position: relative; overflow: hidden; height: 48px; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(74,155,240,.5); background: rgba(74,155,240,.1); font: 500 21px/1 var(--mono); color: #d6e7ff; display: flex; align-items: center; gap: 11px; opacity: 0; }
+.tool i { width: 10px; height: 10px; border-radius: 50%; background: var(--info); box-shadow: 0 0 12px var(--info); }
+.tool b { font-weight: 400; color: #8fa6c6; }
+.tool u { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: rgba(74,155,240,.22); transform-origin: 0 50%; transform: scaleX(0); }
+.tool > *:not(u) { position: relative; }
+.tiles { left: 0; right: 0; top: 646px; display: flex; justify-content: center; gap: 60px; }
+.group { display: flex; flex-direction: column; gap: 22px; }
+.group .row { display: flex; gap: 8px; }
+.group .gl { font: 500 21px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--ink3); opacity: 0; }
+.tile { position: relative; width: 112px; height: 124px; border-radius: 18px; perspective: 600px; opacity: 0; }
+.tile .face { position: absolute; inset: 0; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font: 500 28px/1 var(--mono); border: 1px solid var(--line2); border-bottom-width: 5px; backface-visibility: hidden; }
+.tile .pend { background: #151b25; color: var(--ink3); border-color: var(--line2); }
+.tile .done { transform: rotateY(180deg); }
+.tile .done.v { background: rgba(47,194,74,.2); border-color: rgba(47,194,74,.85); color: #dff5e2; }
+.tile .done.r { background: rgba(229,72,77,.22); border-color: var(--crit); color: #ffe1e2; }
+.tile .done.m { background: rgba(241,138,89,.2); border-color: var(--serious); color: #ffe7da; }
+.tile .done.n { background: rgba(74,155,240,.2); border-color: var(--info); color: #dcebff; }
+.tile .done.o { background: #1b222e; border-color: #5a6373; color: var(--ink2); }
+.tally { left: 0; right: 0; top: 912px; text-align: center; font: 500 28px/1 var(--mono); letter-spacing: .1em; color: var(--ink2); opacity: 0; }
+.tally b { color: var(--ink); font-weight: 500; }
+
+/* ---------- Scene 3 ---------- */
+.panel { top: 170px; width: 800px; height: 640px; border-radius: 28px; background: linear-gradient(180deg, rgba(20,27,38,.94), rgba(11,15,21,.96)); border: 1px solid var(--line2); box-shadow: 0 50px 120px rgba(0,0,0,.55); padding: 40px 46px; overflow: hidden; }
+#pl { left: 100px; } #pr { left: 1020px; }
+.ptag { display: flex; align-items: center; gap: 14px; font: 500 21px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: var(--ink3); margin-bottom: 34px; }
+.ptag b { font-weight: 500; }
+.prop { position: absolute; left: 46px; right: 46px; top: 110px; }
+.prop .check { display: inline-flex; align-items: center; gap: 14px; font: 500 22px/1 var(--mono); color: var(--ink2); letter-spacing: .06em; }
+.prop .check i { font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 58px; height: 40px; border-radius: 9px; background: var(--s3); border: 1px solid var(--line2); color: var(--ink); }
+.prop .claimline { margin-top: 26px; font: 450 30px/1.35 var(--sans); color: var(--ink2); }
+.prop blockquote { position: relative; margin-top: 30px; padding-left: 30px; border-left: 4px solid var(--gold); font: 400 italic 50px/1.24 var(--display); letter-spacing: -.015em; font-variation-settings: 'opsz' 60; }
+.prop blockquote .w { display: inline-block; white-space: pre; color: var(--ink); border-radius: 8px; }
+.strike { position: absolute; left: 30px; height: 4px; background: var(--crit); border-radius: 2px; transform-origin: 0 50%; transform: scaleX(0); box-shadow: 0 0 14px rgba(229,72,77,.8); }
+#st1 { top: 32px; width: 664px; } #st2 { top: 94px; width: 204px; }
+.results { position: absolute; left: 46px; right: 46px; bottom: 44px; display: flex; flex-direction: column; gap: 14px; }
+.res { display: flex; align-items: center; gap: 14px; font: 500 24px/1 var(--mono); color: var(--ink2); opacity: 0; }
+.res svg { flex: none; }
+.stamp { position: absolute; right: 50px; bottom: 150px; padding: 16px 26px; border-radius: 14px; font: 500 30px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; border: 3px solid; opacity: 0; transform: rotate(-7deg); }
+.stamp.ok { color: var(--good); border-color: var(--good); background: rgba(47,194,74,.1); box-shadow: 0 0 40px rgba(47,194,74,.25); }
+.stamp.no { color: var(--crit); border-color: var(--crit); background: rgba(229,72,77,.1); box-shadow: 0 0 40px rgba(229,72,77,.25); }
+.url { font: 400 22px/1 var(--mono); color: var(--ink2); letter-spacing: 0; text-transform: none; }
+.doc { position: relative; }
+.doc h3 { font: 500 44px/1.1 var(--display); letter-spacing: -.02em; margin-bottom: 30px; }
+.doc p { font: 400 27px/1 var(--sans); color: #8d95a3; height: 62px; display: flex; align-items: center; white-space: nowrap; }
+.doc p .w { display: inline-block; white-space: pre; border-radius: 6px; padding: 6px 0; }
+.scanbar { position: absolute; left: -46px; right: -46px; top: 0; height: 76px; opacity: 0; background: linear-gradient(180deg, transparent, rgba(200,164,92,.16) 45%, rgba(200,164,92,.38) 50%, rgba(200,164,92,.16) 55%, transparent); border-top: 0; }
+.scanbar::after { content: ''; position: absolute; left: 0; right: 0; top: 37px; height: 2px; background: var(--gold); box-shadow: 0 0 18px var(--gold); }
+.gate { left: 900px; top: 170px; width: 120px; height: 640px; }
+.gate .rail { position: absolute; left: 59px; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, transparent, var(--line2) 15%, var(--line2) 85%, transparent); }
+.gate .node { position: absolute; left: 30px; top: 290px; width: 60px; height: 60px; border-radius: 16px; transform: rotate(45deg); background: var(--s1); border: 2px solid var(--gold); display: grid; place-items: center; box-shadow: 0 0 0 0 rgba(200,164,92,.5); }
+.gate .node svg { transform: rotate(-45deg); }
+.gate .glabel { position: absolute; left: 0; right: 0; top: 384px; text-align: center; font: 500 15px/1.6 var(--mono); letter-spacing: .2em; color: var(--gold); text-transform: uppercase; }
+.beam { left: 880px; top: 489px; width: 160px; height: 3px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: 0; box-shadow: 0 0 20px var(--gold); }
+.s3foot { left: 0; right: 0; top: 858px; text-align: center; font: 500 26px/1 var(--mono); letter-spacing: .14em; color: var(--ink3); opacity: 0; }
+.s3foot b { color: var(--ink); font-weight: 500; }
+#slam { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; visibility: hidden; }
+#slam .l { font: 400 230px/.98 var(--display); letter-spacing: -.045em; font-variation-settings: 'opsz' 144; }
+#slam .l2 { font-style: italic; color: var(--gold); }
+#slam .rule { width: 760px; height: 5px; background: var(--gold); margin-top: 44px; transform: scaleX(0); box-shadow: 0 0 30px rgba(200,164,92,.7); }
+#flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(236,231,219,.9), rgba(200,164,92,.35) 40%, transparent 70%); opacity: 0; }
+
+/* ---------- Scene 4 ---------- */
+#s4 h2 { left: 0; right: 0; top: 96px; text-align: center; font: 400 104px/1 var(--display); letter-spacing: -.035em; font-variation-settings: 'opsz' 144; }
+#s4 h2 .w { display: inline-block; opacity: 0; }
+.gauge { left: 130px; top: 310px; width: 520px; height: 520px; }
+.gauge .num { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font: 400 190px/1 var(--display); letter-spacing: -.04em; font-variation-settings: 'opsz' 144; }
+.gauge .of { position: absolute; left: 0; right: 0; top: 344px; text-align: center; font: 500 22px/1 var(--mono); color: var(--ink3); letter-spacing: .14em; }
+.gauge .cap { position: absolute; left: 0; right: 0; top: 452px; text-align: center; font: 600 30px/1 var(--sans); }
+.formula { left: 110px; top: 840px; width: 560px; text-align: center; font: 400 21px/1 var(--mono); color: var(--ink3); opacity: 0; white-space: nowrap; }
+.ladder { left: 700px; top: 318px; width: 640px; display: flex; flex-direction: column; gap: 16px; }
+.ltitle { font: 600 26px/1 var(--sans); display: flex; align-items: baseline; gap: 16px; margin-bottom: 10px; opacity: 0; }
+.ltitle span { font: 400 22px/1 var(--mono); color: var(--ink3); }
+.rule { position: relative; height: 104px; border-radius: 20px; border: 1px solid var(--line2); background: rgba(16,21,29,.9); display: flex; align-items: center; gap: 24px; padding: 0 28px; opacity: 0; }
+.rule .n { width: 50px; height: 50px; border-radius: 50%; border: 1.5px solid var(--line2); display: grid; place-items: center; font: 500 22px/1 var(--mono); color: var(--ink2); flex: none; }
+.rule .t { font: 600 31px/1 var(--sans); }
+.rule .d { font: 400 21px/1 var(--mono); color: var(--ink3); margin-top: 10px; }
+.rule .fired { margin-left: auto; font: 500 20px/1 var(--mono); letter-spacing: .24em; color: var(--crit); opacity: 0; }
+.rule .hl { position: absolute; inset: -1px; border-radius: 20px; border: 2px solid var(--crit); background: rgba(229,72,77,.1); box-shadow: 0 0 50px rgba(229,72,77,.3); opacity: 0; }
+.rule > *:not(.hl) { position: relative; }
+.seal { left: 1400px; top: 300px; width: 420px; height: 420px; opacity: 0; }
+.seal .ring { position: absolute; inset: 0; }
+.verdict { left: 1380px; top: 740px; width: 460px; text-align: center; opacity: 0; }
+.verdict .k { font: 500 20px/1 var(--mono); letter-spacing: .36em; color: var(--gold); }
+.verdict .v { font: 400 128px/1 var(--display); letter-spacing: -.035em; margin-top: 14px; font-variation-settings: 'opsz' 144; }
+.verdict .u { height: 5px; background: var(--crit); margin: 14px auto 0; width: 330px; transform: scaleX(0); box-shadow: 0 0 24px rgba(229,72,77,.7); }
+.never { left: 110px; width: 1230px; top: 902px; text-align: center; font: 500 27px/1 var(--mono); letter-spacing: .12em; color: var(--ink2); opacity: 0; }
+.never b { color: var(--ink); font-weight: 500; }
+
+/* ---------- Scene 5 ---------- */
+#s5 .logo { left: 835px; top: 104px; width: 250px; height: 250px; }
+#s5 .title { left: 0; right: 0; top: 388px; text-align: center; font: 400 178px/1 var(--display); letter-spacing: -.04em; font-variation-settings: 'opsz' 144; }
+#s5 .title .ch { display: inline-block; opacity: 0; }
+#s5 .tag { left: 0; right: 0; top: 606px; text-align: center; font: 400 70px/1 var(--display); letter-spacing: -.02em; color: var(--ink2); font-variation-settings: 'opsz' 72; }
+#s5 .tag .w { display: inline-block; opacity: 0; }
+#s5 .built { left: 0; right: 0; top: 740px; display: flex; justify-content: center; align-items: center; gap: 18px; font: 500 24px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--ink3); }
+#s5 .built > * { opacity: 0; }
+#s5 .pill { height: 58px; padding: 0 28px; border-radius: 999px; border: 1px solid var(--line2); background: rgba(16,21,29,.9); display: inline-flex; align-items: center; gap: 12px; color: var(--ink); letter-spacing: .08em; text-transform: none; font: 600 27px/1 var(--sans); }
+#s5 .pill i { width: 12px; height: 12px; border-radius: 50%; }
+#s5 .gh { left: 0; right: 0; top: 846px; text-align: center; font: 400 30px/1 var(--mono); color: var(--gold); opacity: 0; letter-spacing: .02em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg" width="1920" height="1080"></canvas>
+
+  <!-- Scene 1: the problem -->
+  <section class="scene" id="s1">
+    <div class="abs eyebrow">Vendor risk review</div>
+    <div id="docs"></div>
+    <h1 class="abs" id="p1"></h1>
+    <div class="abs pages"><b id="pn">0</b> pages to read · one vendor</div>
+    <div class="abs ai-card">
+      <div class="ai-head"><span class="orb"></span>AI assistant <i>· reviewing acme.com</i><span class="timer">0.0 s</span></div>
+      <div class="claim" id="c1"><span class="ic"><span class="ok"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="#2fc24a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bad">?</span></span><span class="txt" data-t="SOC 2 Type II certified"></span><span class="chips"><span class="chip amber">unverified</span></span></div>
+      <div class="claim" id="c2"><span class="ic"><span class="ok"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="#2fc24a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bad">?</span></span><span class="txt" data-t="Never trains on your data"></span><span class="chips"><span class="chip red">no source found</span></span></div>
+      <div class="claim" id="c3"><span class="ic"><span class="ok"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="#2fc24a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bad">?</span></span><span class="txt" data-t="No breaches on record"></span><span class="chips"><span class="chip amber">unverified</span></span></div>
+    </div>
+    <h1 class="abs" id="q"></h1>
+  </section>
+
+  <!-- Scene 2: the product, 13 checks -->
+  <section class="scene" id="s2">
+    <div class="abs lockup">
+      <svg id="logo2" width="120" height="120" viewBox="0 0 120 120"><circle class="ring" cx="60" cy="60" r="52" fill="none" stroke="#c8a45c" stroke-width="3"/><circle class="ring2" cx="60" cy="60" r="42" fill="none" stroke="rgba(200,164,92,.35)" stroke-width="1.5" stroke-dasharray="3 7"/><path class="tick" d="M38 62l15 15 30-34" fill="none" stroke="#ece7db" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="name">Cite-Before-Act</div>
+      <div class="sub">Vendor Auditor</div>
+    </div>
+    <div class="abs intake"><span class="lbl">Vendor</span><span class="val" id="dom"></span><span class="caret"></span><span class="btn"><span class="ripple"></span>Run audit <svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="#0b0f15" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+    <div class="abs tools"><div class="tool"><u></u><i></i>tavily-map<b>62 URLs</b></div><div class="tool"><u></u><i></i>tavily-search<b>7 queries</b></div><div class="tool"><u></u><i></i>tavily-crawl<b>5 pages</b></div><div class="tool"><u></u><i></i>tavily-extract<b>3 pages</b></div></div>
+    <div class="abs tiles" id="tiles"></div>
+    <div class="abs tally"><b id="tn">0</b> / 13 checks · the same thirteen, every audit</div>
+    <svg class="abs" id="cursor" viewBox="0 0 24 24"><path d="M5 3l14 8-6.200 1.800L10 19 5 3z" fill="#ece7db" stroke="#06080c" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  </section>
+
+  <!-- Scene 3: the gate -->
+  <section class="scene" id="s3">
+    <div id="s3body" class="abs" style="inset:0">
+      <div class="abs panel" id="pl">
+        <div class="ptag"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z" fill="#8e7bff" stroke="#8e7bff" stroke-width="1" stroke-linejoin="round"/></svg><b style="color:#b3a6ff">Claude proposes</b></div>
+        <div class="prop" id="pa">
+          <div class="check"><i>S1</i>SOC 2 Type II or ISO 27001</div>
+          <blockquote id="qa"></blockquote>
+        </div>
+        <div class="prop" id="pb" style="opacity:0">
+          <div class="check"><i>P2</i>Retention and deletion</div>
+          <blockquote id="qb"><span id="qbt">“Customer data is deleted within 30 days.”</span><span class="strike" id="st1"></span><span class="strike" id="st2"></span></blockquote>
+        </div>
+        <div class="results" id="ra">
+          <div class="res"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="#2fc24a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>URL is in this audit's log</div>
+          <div class="res"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="#2fc24a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Quote matches the page exactly</div>
+        </div>
+        <div class="results" id="rb">
+          <div class="res"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="#e5484d" stroke-width="2.6" stroke-linecap="round"/></svg>Quote is not on any captured page</div>
+        </div>
+        <div class="stamp ok" id="stA">Accepted</div>
+        <div class="stamp no" id="stB">Discarded</div>
+      </div>
+      <div class="abs gate"><div class="rail"></div><div class="node" id="node"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M5 12h14M9 7h6M9 17h6" fill="none" stroke="#c8a45c" stroke-width="2.2" stroke-linecap="round"/></svg></div><div class="glabel">Exact<br>match</div></div>
+      <div class="abs beam" id="beam"></div>
+      <div class="abs panel" id="pr">
+        <div class="ptag"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7V3z" fill="none" stroke="#a9afbb" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 12h5M10 16h5" stroke="#a9afbb" stroke-width="1.8" stroke-linecap="round"/></svg><b style="color:#9cc6ff">Captured by Tavily</b><span class="url" style="margin-left:auto">acme.com/security</span></div>
+        <div class="doc" id="doc">
+          <div class="scanbar" id="scan"></div>
+          <h3>Security at Acme</h3>
+          <p>Our program is built on independent assurance</p>
+          <p>and continuous monitoring of production systems.</p>
+          <p id="hit"></p>
+          <p>Data is encrypted in transit with TLS 1.2 or higher</p>
+          <p>and at rest with AES-256. Access is reviewed quarterly.</p>
+          <p>Report a vulnerability through our disclosure program.</p>
+        </div>
+      </div>
+      <div class="abs s3foot">Every quote is checked against the text captured in the audit · <b>word for word</b></div>
+    </div>
+    <div id="flash"></div>
+    <div id="slam"><div class="l l1">No quote,</div><div class="l l2">no claim.</div><div class="rule"></div></div>
+  </section>
+
+  <!-- Scene 4: rules decide -->
+  <section class="scene" id="s4">
+    <h2 class="abs" id="h4"></h2>
+    <div class="abs gauge">
+      <svg width="520" height="520" viewBox="0 0 520 520"><g id="ticks"></g><path id="garc0" fill="none" stroke="rgba(236,231,219,.1)" stroke-width="16" stroke-linecap="round"/><path id="garc" fill="none" stroke="#ece7db" stroke-width="16" stroke-linecap="round"/></svg>
+      <div class="num" id="gnum">0</div><div class="of">OF 100</div><div class="cap">Risk score</div>
+    </div>
+    <div class="abs formula">score = round(100 × Σ(weight × factor) ÷ Σ weight)</div>
+    <div class="abs ladder">
+      <div class="ltitle">Verdict rules<span>first match wins</span></div>
+      <div class="rule" id="r1"><div class="hl"></div><div class="n">1</div><div><div class="t">Reject</div><div class="d">3 High risk flags</div></div><div class="fired">FIRED</div></div>
+      <div class="rule" id="r2"><div class="n">2</div><div><div class="t">Insufficient evidence</div><div class="d">not reached</div></div></div>
+      <div class="rule" id="r3"><div class="n">3</div><div><div class="t">Conditional review</div><div class="d">not reached</div></div></div>
+      <div class="rule" id="r4"><div class="n">4</div><div><div class="t">Approve</div><div class="d">not reached</div></div></div>
+    </div>
+    <div class="abs seal" id="seal">
+      <svg class="ring" id="sealring" width="420" height="420" viewBox="0 0 420 420"><defs><path id="circ" d="M210,210 m-168,0 a168,168 0 1,1 336,0 a168,168 0 1,1 -336,0"/></defs><circle cx="210" cy="210" r="200" fill="none" stroke="#e5484d" stroke-width="3"/><circle cx="210" cy="210" r="138" fill="none" stroke="rgba(229,72,77,.5)" stroke-width="2"/><text font-family="Plex, monospace" font-size="21" fill="#e5484d"><textPath href="#circ" textLength="1046" lengthAdjust="spacing">COMPUTED BY RULE · NOT BY MODEL · COMPUTED BY RULE · NOT BY MODEL ·</textPath></text></svg>
+      <svg class="abs" style="left:120px;top:112px" width="180" height="180" viewBox="0 0 24 24"><path d="M12 4l9 16H3l9-16z" fill="rgba(229,72,77,.12)" stroke="#e5484d" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 10v5M12 17.600v.01" stroke="#e5484d" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </div>
+    <div class="abs verdict"><div class="k">VERDICT</div><div class="v">Reject</div><div class="u"></div></div>
+    <div class="abs never">The model proposes. <b>It never sets the score or the verdict.</b></div>
+  </section>
+
+  <!-- Scene 5: close -->
+  <section class="scene" id="s5">
+    <svg class="abs logo" id="logo5" viewBox="0 0 120 120"><circle class="ring" cx="60" cy="60" r="52" fill="none" stroke="#c8a45c" stroke-width="2.6"/><circle class="ring2" cx="60" cy="60" r="42" fill="none" stroke="rgba(200,164,92,.35)" stroke-width="1.2" stroke-dasharray="3 7"/><path class="tick" d="M38 62l15 15 30-34" fill="none" stroke="#ece7db" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="abs title" id="t5"></div>
+    <div class="abs tag" id="tag5"></div>
+    <div class="abs built"><span>Built with</span><span class="pill"><i style="background:#d97757"></i>Claude</span><span>+</span><span class="pill"><i style="background:#4a9bf0"></i>Tavily</span></div>
+    <div class="abs gh">github.com/beachrover1/cite-before-act</div>
+  </section>
+
+  <div id="mark"><svg width="30" height="30" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#c8a45c" stroke-width="6"/><path d="M38 62l15 15 30-34" fill="none" stroke="#ece7db" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>Cite-Before-Act</div>
+  <div class="vignette"></div>
+  <div id="caption">
+    <span data-l="l1a">Vetting a vendor means reading hundreds of pages.</span>
+    <span data-l="l1b">AI can do it in seconds. But can you trust it?</span>
+    <span data-l="l2">Cite-Before-Act runs thirteen fixed checks on any vendor.</span>
+    <span data-l="l3">Tavily gathers the evidence. Claude proposes the findings. Code verifies every quote.</span>
+    <span data-l="l4">No quote, no claim.</span>
+    <span data-l="l5">The verdict comes from published rules. Never from the model.</span>
+    <span data-l="l6">Cite-Before-Act. Vendor risk you can verify.</span>
+  </div>
+  <div id="progress"></div>
+  <div id="fade"></div>
+</div>
+
+<script src="node_modules/gsap/dist/gsap.min.js"></script>
+<script src="timing.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const T = window.T;
+gsap.ticker.sleep?.();
+const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
+
+// ---------- helpers ----------
+const words = (el, text, cls = 'w') => { el.innerHTML = ''; return text.split(' ').map((w, i, a) => { const s = document.createElement('span'); s.className = cls; s.innerHTML = w + (i < a.length - 1 ? ' ' : ''); el.appendChild(s); return s; }); };
+const type = (el, text, at, dur) => { const o = { n: 0 }; tl.to(o, { n: text.length, duration: dur, ease: 'none', onUpdate: () => { el.textContent = text.slice(0, Math.round(o.n)); } }, at); };
+const count = (el, to, at, dur, fmt = (v) => Math.round(v)) => { const o = { v: 0 }; tl.to(o, { v: to, duration: dur, ease: 'power2.out', onUpdate: () => { el.textContent = fmt(o.v); } }, at); };
+const sceneIn = (id, at) => tl.fromTo(id, { autoAlpha: 0, scale: 0.955, filter: 'blur(18px)' }, { autoAlpha: 1, scale: 1, filter: 'blur(0px)', duration: 0.7, ease: 'power3.out' }, at);
+const sceneOut = (id, at) => tl.to(id, { autoAlpha: 0, scale: 1.06, filter: 'blur(20px)', duration: 0.5, ease: 'power2.in' }, at);
+const draw = (el, at, dur, ease = 'power2.inOut') => { const len = el.getTotalLength(); gsap.set(el, { strokeDasharray: len, strokeDashoffset: len }); tl.to(el, { strokeDashoffset: 0, duration: dur, ease }, at); };
+
+// ---------- Scene 1: the problem ----------
+{
+  const s = T.s1;
+  sceneIn('#s1', 0.05);
+  tl.from('#s1 .eyebrow', { opacity: 0, y: 16, duration: 0.6 }, 0.15);
+  // part A: the pile of documents behind one vendor
+  const DOCS = [['Security whitepaper', 38], ['Privacy policy', 24], ['Data processing addendum', 31], ['SOC 2 report', 112], ['Terms of service', 46], ['Subprocessor list', 9], ['Trust centre', 152]];
+  const cards = DOCS.map(([name, pages], i) => {
+    const d = document.createElement('div'); d.className = 'abs dcard';
+    d.innerHTML = '<div class="dt">' + name + '</div><div class="dp">' + pages + ' pages</div>' + [100, 92, 97, 70, 100, 88, 95, 60, 100, 84].map((w) => '<i style="width:' + w + '%"></i>').join('');
+    $('#docs').appendChild(d);
+    const k = i - 3;
+    tl.fromTo(d, { opacity: 0, x: k * 60, y: 520, rotate: k * 14, scale: 0.7 }, { opacity: 1, x: k * 232, y: Math.abs(k) ** 1.6 * 13, rotate: k * 4.2, scale: 1, duration: 0.9, ease: 'power4.out' }, s.docs + i * s.docGap);
+    tl.to(d, { y: '+=' + (i % 2 ? 10 : -10), duration: 2.2, ease: 'sine.inOut' }, s.docs + i * s.docGap + 0.9);
+    return d;
+  });
+  const pw = words($('#p1'), 'One vendor. <em>Hundreds</em> of pages.');
+  tl.fromTo(pw, { opacity: 0, y: 70, filter: 'blur(12px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, stagger: 0.09, ease: 'power4.out' }, 0.75);
+  tl.to('.pages', { opacity: 1, duration: 0.4 }, 0.9);
+  count($('#pn'), 412, 0.9, s.countEnd - 0.9);
+  // part B: hand it to an AI
+  tl.to(cards, { x: 0, y: 150, rotate: 0, scale: 0.12, opacity: 0, duration: 0.5, stagger: 0.025, ease: 'power3.in' }, s.collapse - 0.25);
+  tl.to('#p1, .pages', { opacity: 0, y: -40, filter: 'blur(10px)', duration: 0.4, ease: 'power2.in' }, s.collapse - 0.2);
+  tl.fromTo('.ai-card', { opacity: 0, scale: 0.6, y: 60 }, { opacity: 1, scale: 1, y: 0, duration: 0.7, ease: 'back.out(1.5)' }, s.card);
+  count($('.ai-head .timer'), 2.1, s.card + 0.3, 1.5, (v) => v.toFixed(1) + ' s');
+  $$('#s1 .claim').forEach((c, i) => {
+    const at = s.claims[i];
+    tl.from(c.querySelector('.ic'), { scale: 0, opacity: 0, duration: 0.35, ease: 'back.out(2.2)' }, at);
+    type(c.querySelector('.txt'), c.querySelector('.txt').dataset.t, at + 0.05, s.claimDur);
+  });
+  // the doubt: one claim breaks, the rest turn out to be unverified
+  const g = s.glitch;
+  tl.to('#c2 .txt', { keyframes: [ { x: -14, skewX: 18, textShadow: '6px 0 0 rgba(229,72,77,.9), -6px 0 0 rgba(74,155,240,.9)', duration: 0.05 }, { x: 10, skewX: -14, duration: 0.05 }, { x: -6, skewX: 8, duration: 0.05 }, { x: 8, skewX: -5, duration: 0.05 }, { x: 0, skewX: 0, textShadow: '0 0 0 rgba(0,0,0,0)', color: '#ff9da0', duration: 0.1 } ], ease: 'none' }, g);
+  tl.to('#c2 .ok', { opacity: 0, duration: 0.12 }, g + 0.08).to('#c2 .bad', { opacity: 1, scale: 1.25, duration: 0.14 }, g + 0.08).to('#c2 .bad', { scale: 1, duration: 0.3 }, g + 0.22);
+  tl.fromTo('#c2 .chip.red', { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.35 }, g + 0.12);
+  tl.fromTo('#c1 .chip.amber', { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.35 }, g + 0.3);
+  tl.fromTo('#c3 .chip.amber', { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.35 }, g + 0.44);
+  tl.to('#c1 .ok, #c3 .ok', { borderColor: 'rgba(251,179,21,.7)', backgroundColor: 'rgba(251,179,21,.12)', duration: 0.3 }, g + 0.34);
+  tl.to('#c1 .ok path, #c3 .ok path', { stroke: '#fbb315', duration: 0.3 }, g + 0.34);
+  tl.to('.ai-card', { boxShadow: '0 50px 120px rgba(0,0,0,.6), 0 0 90px rgba(229,72,77,.22)', borderColor: 'rgba(229,72,77,.45)', duration: 0.4 }, g + 0.1);
+  // the question
+  tl.to('.ai-card', { y: -40, scale: 0.86, opacity: 0.55, filter: 'blur(2.5px)', duration: 0.8, ease: 'power3.inOut' }, s.head - 0.25);
+  tl.to('#s1 .eyebrow', { opacity: 0, y: -20, duration: 0.4 }, s.head - 0.25);
+  const ws = words($('#q'), 'But can you <em>trust</em> it?');
+  tl.fromTo(ws, { opacity: 0, y: 90, rotateX: -55, filter: 'blur(12px)' }, { opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)', duration: 0.75, stagger: 0.085, ease: 'power4.out', transformOrigin: '50% 100%' }, s.head);
+  tl.to('#q', { scale: 1.04, duration: 1.6, ease: 'none', transformOrigin: '50% 50%' }, s.head);
+  sceneOut('#s1', s.out);
+}
+
+// ---------- Scene 2 ----------
+{
+  const s = T.s2;
+  sceneIn('#s2', s.in - 0.08);
+  const [ring, ring2, tick] = ['.ring', '.ring2', '.tick'].map((c) => $('#logo2 ' + c));
+  draw(ring, s.in, 0.8); draw(tick, s.in + 0.45, 0.45, 'power3.out');
+  tl.from(ring2, { opacity: 0, rotate: -120, transformOrigin: '50% 50%', duration: 1.1 }, s.in + 0.2);
+  tl.from('.lockup .name', { opacity: 0, y: 34, filter: 'blur(10px)', duration: 0.7 }, s.in + 0.2);
+  tl.from('.lockup .sub', { opacity: 0, letterSpacing: '1.1em', duration: 0.9 }, s.in + 0.4);
+  tl.from('.intake', { opacity: 0, y: 44, scale: 0.96, duration: 0.6 }, s.in + 0.45);
+  type($('#dom'), 'acme.com', s.typeStart, s.typeEnd - s.typeStart);
+  tl.to('.intake .caret', { opacity: 0, duration: 0.01, repeat: 9, yoyo: true, repeatDelay: 0.16 }, s.in + 0.5);
+  tl.fromTo('#cursor', { opacity: 0, x: 0, y: 0 }, { opacity: 1, duration: 0.25 }, s.typeEnd - 0.35);
+  tl.to('#cursor', { x: -212, y: -238, duration: 0.6, ease: 'power3.inOut' }, s.typeEnd - 0.25);
+  tl.to('#cursor', { scale: 0.82, duration: 0.08, yoyo: true, repeat: 1, transformOrigin: '20% 15%' }, s.click - 0.04);
+  tl.to('.intake .btn', { scale: 0.94, duration: 0.09, yoyo: true, repeat: 1 }, s.click);
+  tl.fromTo('.intake .ripple', { scale: 0.4, opacity: 0.9 }, { scale: 16, opacity: 0, duration: 0.7, ease: 'power2.out' }, s.click);
+  tl.to('#cursor', { opacity: 0, x: -150, y: -160, duration: 0.4 }, s.click + 0.2);
+  tl.to('.intake', { borderColor: 'rgba(200,164,92,.6)', boxShadow: '0 30px 80px rgba(0,0,0,.5), 0 0 60px rgba(200,164,92,.18)', duration: 0.4 }, s.click);
+  // Tavily gathers the evidence: four tools fire
+  document.querySelectorAll('.tool').forEach((el, i) => { const at = s.tools + i * s.toolGap; tl.fromTo(el, { opacity: 0, y: 18, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'back.out(2)' }, at); tl.to(el.querySelector('u'), { scaleX: 1, duration: 0.45, ease: 'power2.inOut' }, at + 0.1); tl.to(el.querySelector('u'), { opacity: 0, duration: 0.3 }, at + 0.55); });
+  // 13 tiles
+  const GROUPS = [['Security', ['S1 r', 'S2 v', 'S3 v']], ['Privacy & AI', ['P1 r', 'P2 v', 'P3 o']], ['Legal', ['L1 o', 'L2 v', 'L3 m']], ['History', ['H1 r', 'H2 m', 'H3 n', 'H4 n']]];
+  const ICON = { v: '<path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>', r: '<path d="M12 4l9 16H3l9-16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 17.600v.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', n: '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>', o: '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3.4"/>' };
+  ICON.m = ICON.r;
+  const COL = { v: '#2fc24a', r: '#e5484d', m: '#f18a59', n: '#4a9bf0', o: '#9aa3b2' };
+  const host = $('#tiles'); let k = 0;
+  for (const [name, list] of GROUPS) {
+    const g = document.createElement('div'); g.className = 'group';
+    const row = document.createElement('div'); row.className = 'row'; g.appendChild(row);
+    for (const item of list) {
+      const [id, st] = item.split(' ');
+      const t = document.createElement('div'); t.className = 'tile';
+      t.innerHTML = `<div class="flip" style="position:absolute;inset:0;transform-style:preserve-3d"><div class="face pend"><svg width="34" height="34" viewBox="0 0 24 24">${ICON.o}</svg>${id}</div><div class="face done ${st}"><svg width="36" height="36" viewBox="0 0 24 24" style="color:${COL[st]}">${ICON[st]}</svg>${id}</div></div>`;
+      row.appendChild(t);
+      const at = s.tiles + k * s.tileGap;
+      tl.fromTo(t, { opacity: 0, y: 70, scale: 0.6 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: 'back.out(1.9)' }, at);
+      tl.to(t.querySelector('.flip'), { rotateY: 180, duration: 0.55, ease: 'power3.inOut' }, s.flip + k * s.flipGap);
+      tl.fromTo(t, { filter: 'brightness(1)' }, { filter: 'brightness(1.7)', duration: 0.14, yoyo: true, repeat: 1 }, s.flip + k * s.flipGap + 0.28);
+      k++;
+    }
+    const gl = document.createElement('div'); gl.className = 'gl'; gl.textContent = name; g.appendChild(gl); host.appendChild(g);
+    tl.to(gl, { opacity: 1, duration: 0.5 }, s.tiles + k * s.tileGap);
+  }
+  tl.to('.tally', { opacity: 1, duration: 0.4 }, s.tiles + 0.2);
+  count($('#tn'), 13, s.flip, 13 * s.flipGap + 0.3);
+  tl.to('#tiles', { scale: 1.035, duration: 2.2, ease: 'none', transformOrigin: '50% 50%' }, s.tiles);
+  sceneOut('#s2', s.out);
+}
+
+// ---------- Scene 3 ----------
+{
+  const s = T.s3;
+  const QUOTE = 'Acme maintains a SOC 2 Type II report, audited annually.';
+  const qw = words($('#qa'), '“' + QUOTE + '”');
+  const hw = words($('#hit'), QUOTE);
+  sceneIn('#s3', s.in - 0.08);
+  tl.from('#pr', { x: 160, opacity: 0, duration: 0.8, ease: 'power4.out' }, s.in);
+  tl.from('#doc h3, #doc p', { opacity: 0, x: 40, filter: 'blur(6px)', duration: 0.45, stagger: s.captureGap, ease: 'power3.out' }, s.capture);
+  tl.from('#pl', { x: -160, opacity: 0, duration: 0.8, ease: 'power4.out' }, s.quote - 0.55);
+  tl.from('.gate', { opacity: 0, scaleY: 0.4, duration: 0.7 }, s.quote - 0.4);
+  tl.from('#pa .check', { opacity: 0, x: -20, duration: 0.4 }, s.quote - 0.25);
+  tl.fromTo(qw, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.3, stagger: (s.quoteEnd - s.quote) / qw.length, ease: 'power2.out' }, s.quote);
+  // scan the page
+  tl.fromTo('#scan', { y: 60, opacity: 0 }, { opacity: 1, duration: 0.2 }, s.scan);
+  tl.to('#scan', { y: 232, duration: s.scanEnd - s.scan, ease: 'power2.inOut' }, s.scan);
+  tl.to('#node', { boxShadow: '0 0 0 18px rgba(200,164,92,0)', duration: 0.7, repeat: 3 }, s.scan);
+  tl.to('#beam', { opacity: 1, duration: 0.3 }, s.scanEnd - 0.1);
+  tl.fromTo('#beam', { scaleX: 0.3 }, { scaleX: 1, duration: 0.4 }, s.scanEnd - 0.1);
+  // word for word
+  const step = (s.wordsEnd - s.words) / hw.length;
+  hw.forEach((w, i) => {
+    const at = s.words + i * step;
+    tl.to(w, { color: '#eafbe9', backgroundColor: 'rgba(47,194,74,.26)', duration: 0.12 }, at);
+    tl.to(qw[i], { color: '#e9cf94', duration: 0.12 }, at);
+    tl.fromTo(qw[i], { y: 0 }, { y: -7, duration: 0.09, yoyo: true, repeat: 1, ease: 'power1.out' }, at);
+  });
+  tl.to('#scan', { opacity: 0, duration: 0.3 }, s.wordsEnd);
+  tl.to('#hit', { color: '#eafbe9', duration: 0.2 }, s.words);
+  tl.to('.s3foot', { opacity: 1, duration: 0.5 }, s.words);
+  // accepted
+  tl.to('#ra .res', { opacity: 1, x: 0, duration: 0.3, stagger: 0.13 }, s.accept - 0.15);
+  tl.fromTo('#stA', { opacity: 0, scale: 2.6 }, { opacity: 1, scale: 1, duration: 0.28, ease: 'power4.in' }, s.accept + 0.1);
+  tl.fromTo('#pl', { x: 0 }, { x: 5, duration: 0.04, yoyo: true, repeat: 3 }, s.accept + 0.38);
+  tl.to('#node', { borderColor: '#2fc24a', backgroundColor: 'rgba(47,194,74,.18)', duration: 0.25 }, s.accept);
+  tl.to('#beam', { background: 'linear-gradient(90deg, transparent, #2fc24a, transparent)', boxShadow: '0 0 20px #2fc24a', duration: 0.2 }, s.accept);
+  // second proposal: a quote that is not on the page
+  tl.to('#pa, #ra, #stA', { opacity: 0, y: -24, duration: 0.3, ease: 'power2.in' }, s.swap);
+  tl.to('#beam', { opacity: 0, duration: 0.2 }, s.swap);
+  tl.to(hw, { color: '#8d95a3', backgroundColor: 'rgba(47,194,74,0)', duration: 0.3 }, s.swap);
+  tl.to('#node', { borderColor: '#c8a45c', backgroundColor: '#0b0f15', duration: 0.25 }, s.swap);
+  tl.fromTo('#pb', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4 }, s.swap + 0.15);
+  tl.fromTo('#scan', { y: 60, opacity: 0 }, { opacity: 1, y: 60, duration: 0.12 }, s.scan2);
+  tl.to('#scan', { y: 430, duration: s.scan2End - s.scan2, ease: 'power1.inOut' }, s.scan2);
+  tl.to('#scan', { opacity: 0, duration: 0.15 }, s.scan2End);
+  tl.to('#st1', { scaleX: 1, duration: 0.22, ease: 'power3.out' }, s.discard).to('#st2', { scaleX: 1, duration: 0.2, ease: 'power3.out' }, s.discard + 0.1);
+  tl.to('#qbt', { color: '#7b8290', duration: 0.3 }, s.discard);
+  tl.to('#node', { borderColor: '#e5484d', backgroundColor: 'rgba(229,72,77,.18)', duration: 0.2 }, s.discard);
+  tl.to('#rb .res', { opacity: 1, duration: 0.25 }, s.discard + 0.05);
+  tl.fromTo('#stB', { opacity: 0, scale: 2.6 }, { opacity: 1, scale: 1, duration: 0.22, ease: 'power4.in' }, s.discard + 0.16);
+  // the line
+  tl.to('#s3body', { opacity: 0.07, scale: 0.9, filter: 'blur(14px)', duration: 0.33, ease: 'power3.in' }, s.slam - 0.32);
+  tl.fromTo('#flash', { opacity: 0 }, { opacity: 0.5, duration: 0.06 }, s.slam - 0.02).to('#flash', { opacity: 0, duration: 0.7, ease: 'power2.out' }, s.slam + 0.04);
+  tl.set('#slam', { autoAlpha: 1 }, s.slam - 0.02);
+  tl.fromTo('#slam .l1', { opacity: 0, scale: 1.5, y: 30, filter: 'blur(26px)' }, { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', duration: 0.42, ease: 'power4.out' }, s.slam);
+  tl.fromTo('#slam .l2', { opacity: 0, scale: 1.5, y: 30, filter: 'blur(26px)' }, { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', duration: 0.46, ease: 'power4.out' }, s.slam + 0.52);
+  tl.to('#slam .rule', { scaleX: 1, duration: 0.7, ease: 'power3.inOut' }, s.slam + 0.75);
+  tl.fromTo('#slam', { scale: 1 }, { scale: 1.045, duration: 2.1, ease: 'none' }, s.slam);
+  sceneOut('#s3', s.out);
+}
+
+// ---------- Scene 4 ----------
+{
+  const s = T.s4;
+  sceneIn('#s4', s.in - 0.08);
+  const hw = words($('#h4'), 'Rules decide. <em>Not</em> <em>the</em> <em>model.</em>');
+  tl.fromTo(hw, { opacity: 0, y: 60, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6, stagger: 0.07, ease: 'power4.out' }, s.in + 0.1);
+  // gauge: 270 degree arc
+  const R = 205, C = 260, a0 = 135, a1 = 405, pt = (a) => [C + R * Math.cos(a * Math.PI / 180), C + R * Math.sin(a * Math.PI / 180)];
+  const arc = (to) => { const [x0, y0] = pt(a0), [x1, y1] = pt(to); return `M${x0} ${y0} A${R} ${R} 0 ${to - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
+  $('#garc0').setAttribute('d', arc(a1));
+  let ticks = ''; for (let i = 0; i <= 50; i++) { const a = (a0 + (270 * i) / 50) * Math.PI / 180, r1 = 232, r2 = i % 5 ? 242 : 250; ticks += `<line x1="${C + r1 * Math.cos(a)}" y1="${C + r1 * Math.sin(a)}" x2="${C + r2 * Math.cos(a)}" y2="${C + r2 * Math.sin(a)}" stroke="rgba(236,231,219,${i % 5 ? 0.22 : 0.5})" stroke-width="2"/>`; }
+  $('#ticks').innerHTML = ticks;
+  const g = { v: 0 };
+  $('#garc').setAttribute('d', arc(a0 + 0.01));
+  tl.from('.gauge', { opacity: 0, scale: 0.85, duration: 0.6, transformOrigin: '50% 50%' }, s.in + 0.15);
+  tl.to(g, { v: 52, duration: s.gaugeEnd - s.gauge, ease: 'power2.inOut', onUpdate: () => { $('#garc').setAttribute('d', arc(a0 + Math.max(0.01, (270 * g.v) / 100))); $('#gnum').textContent = Math.round(g.v); } }, s.gauge);
+  tl.to('.formula', { opacity: 1, duration: 0.5 }, s.gauge + 0.3);
+  // ladder
+  tl.to('.ltitle', { opacity: 1, duration: 0.4 }, s.ladder - 0.1);
+  tl.fromTo('.rule', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.5, stagger: s.ladderGap, ease: 'power3.out' }, s.ladder);
+  tl.to('#r1 .hl', { opacity: 1, duration: 0.25 }, s.fire);
+  tl.to('#r1 .fired', { opacity: 1, duration: 0.2 }, s.fire + 0.05);
+  tl.to('#r1 .n', { borderColor: '#e5484d', color: '#ffd9da', duration: 0.2 }, s.fire);
+  tl.fromTo('#r1', { scale: 1 }, { scale: 1.035, duration: 0.14, yoyo: true, repeat: 1, ease: 'power2.out' }, s.fire);
+  tl.to('#r2, #r3, #r4', { opacity: 0.38, duration: 0.4 }, s.fire + 0.1);
+  // seal
+  tl.fromTo('#seal', { opacity: 0, scale: 2.3, rotate: -28 }, { opacity: 1, scale: 1, rotate: -8, duration: 0.3, ease: 'power4.in', transformOrigin: '50% 50%' }, s.stamp);
+  tl.fromTo('#s4', { x: 0, y: 0 }, { x: 7, y: -5, duration: 0.045, yoyo: true, repeat: 5 }, s.stamp + 0.3);
+  tl.to('#sealring', { rotate: 40, duration: 2.4, ease: 'none', transformOrigin: '50% 50%' }, s.stamp + 0.3);
+  tl.fromTo('.verdict', { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.45 }, s.stamp + 0.32);
+  tl.to('.verdict .u', { scaleX: 1, duration: 0.5, ease: 'power3.inOut' }, s.stamp + 0.5);
+  tl.to('.never', { opacity: 1, duration: 0.5 }, s.stamp + 0.45);
+  sceneOut('#s4', s.out);
+}
+
+// ---------- Scene 5 ----------
+{
+  const s = T.s5;
+  sceneIn('#s5', s.in - 0.08);
+  const [ring, ring2, tick] = ['.ring', '.ring2', '.tick'].map((c) => $('#logo5 ' + c));
+  draw(ring, s.in + 0.05, 0.9); draw(tick, s.in + 0.55, 0.5, 'power3.out');
+  tl.from(ring2, { opacity: 0, rotate: -160, transformOrigin: '50% 50%', duration: 1.4 }, s.in + 0.2);
+  tl.to(ring2, { rotate: 60, transformOrigin: '50% 50%', duration: 4, ease: 'none' }, s.in + 1.6);
+  const t5 = $('#t5'); const chars = [...'Cite-Before-Act'].map((c) => { const e = document.createElement('span'); e.className = 'ch'; e.textContent = c; t5.appendChild(e); return e; });
+  tl.fromTo(chars, { opacity: 0, y: 70, filter: 'blur(14px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, stagger: 0.035, ease: 'power4.out' }, s.title);
+  const tw = words($('#tag5'), 'Vendor risk you can <em>verify.</em>');
+  tl.fromTo(tw, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.55, stagger: 0.09 }, s.tag);
+  tl.fromTo('#s5 .built > *', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.09 }, s.chips);
+  tl.fromTo('#s5 .gh', { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5 }, s.url);
+  tl.fromTo('#s5', { scale: 1 }, { scale: 1.03, duration: 4.4, ease: 'none', immediateRender: false }, s.in + 0.7);
+  tl.to('#fade', { opacity: 1, duration: T.dur - s.fade, ease: 'power2.in' }, s.fade);
+}
+
+// ---------- persistent layers ----------
+tl.fromTo('#mark', { opacity: 0 }, { opacity: 1, duration: 0.5 }, T.s3.in + 0.3).to('#mark', { opacity: 0, duration: 0.4 }, T.s4.out);
+tl.fromTo('#progress', { scaleX: 0 }, { scaleX: 1, duration: T.dur, ease: 'none' }, 0);
+for (const el of $$('#caption span')) {
+  const at = T.vo[el.dataset.l], len = T.voLen[el.dataset.l];
+  tl.fromTo(el, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.25 }, at - 0.1).to(el, { opacity: 0, duration: 0.25 }, at + len + 0.35);
+}
+tl.to({}, { duration: 0.001 }, T.dur);
+
+// ---------- background: drifting evidence dust and a slow grid ----------
+const cv = $('#bg'), cx = cv.getContext('2d');
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const P = Array.from({ length: 150 }, () => ({ x: rnd() * 1920, y: rnd() * 1080, z: 0.25 + rnd() * 0.75, ph: rnd() * 6.28, gold: rnd() < 0.3 }));
+const HUE = [[74, 155, 240], [74, 155, 240], [200, 164, 92], [229, 72, 77], [200, 164, 92]]; // accent per scene
+function bg(t) {
+  cx.fillStyle = '#06080c'; cx.fillRect(0, 0, 1920, 1080);
+  const sc = T.cuts.filter((c) => t >= c).length; const f = Math.min(1, (t - (sc ? T.cuts[sc - 1] : 0)) / 0.8);
+  const a = HUE[Math.max(0, sc - 1)], b = HUE[sc]; const col = sc === 2 ? HUE[2] : a.map((v, i) => Math.round(v + (b[i] - v) * f));
+  const glow = (x, y, r, c, al) => { const g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c},${al})`); g.addColorStop(1, `rgba(${c},0)`); cx.fillStyle = g; cx.fillRect(0, 0, 1920, 1080); };
+  glow(960 + Math.sin(t * 0.21) * 260, 330 + Math.cos(t * 0.17) * 90, 1050, col.join(','), 0.27);
+  glow(380 + Math.cos(t * 0.13) * 200, 900, 760, '74,110,200', 0.11);
+  glow(1600 + Math.sin(t * 0.11) * 160, 860, 700, '200,164,92', 0.07);
+  // grid in perspective, sliding toward the viewer
+  cx.save(); cx.globalAlpha = 0.5; cx.strokeStyle = 'rgba(236,231,219,0.085)'; cx.lineWidth = 1;
+  const hz = 640; const off = (t * 0.16) % 1;
+  for (let i = 0; i < 16; i++) { const d = (i + off) / 16; const y = hz + d * d * 520; cx.globalAlpha = 0.9 * d; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(1920, y); cx.stroke(); }
+  cx.globalAlpha = 0.45;
+  for (let i = -14; i <= 14; i++) { cx.beginPath(); cx.moveTo(960 + i * 60, hz); cx.lineTo(960 + i * 330, 1160); cx.stroke(); }
+  cx.restore();
+  for (const p of P) {
+    const y = ((p.y - t * 16 * p.z) % 1080 + 1080) % 1080, x = p.x + Math.sin(t * 0.5 + p.ph) * 26 * p.z;
+    const al = (0.14 + 0.3 * p.z) * (0.6 + 0.4 * Math.sin(t * 1.3 + p.ph));
+    cx.fillStyle = p.gold ? `rgba(200,164,92,${al})` : `rgba(180,200,235,${al * 0.8})`;
+    cx.beginPath(); cx.arc(x, y, 0.8 + 2 * p.z, 0, 6.2832); cx.fill();
+  }
+}
+
+window.seek = (t) => { tl.time(Math.min(t, T.dur), false); bg(t); return true; };
+document.fonts.ready.then(() => { window.seek(0); window.READY = true; });
+</script>
+</body>
+</html>

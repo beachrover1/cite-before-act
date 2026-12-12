@@ -4,6 +4,8 @@
 
 Rebuilt from `REBUILD-PRD.md` (the spec) and `REBUILD-PRD-ui-source.md` (verbatim UI, rules, prompts and demo fixtures).
 
+**Pitch video (30 s):** [pitch/cite-before-act-pitch.mp4](pitch/cite-before-act-pitch.mp4)
+
 ## Run
 
 Needs Node 24.
