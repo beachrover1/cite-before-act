@@ -143,7 +143,7 @@ test('a model-written summary is stored as plain prose', async () => {
   const fx = FIXTURES.lumenstack;
   const ev = { ...createReplayEvaluator(fx, { speed: Infinity }), summarize: async () => '**Executive summary:** Lumenstack received a verdict of **APPROVE** under the published rules.' };
   const { report } = await runAudit({ input: validateIntake(fx.input, { allowExample: true }).input, provider: createReplayProvider(fx, { speed: Infinity }), evaluator: ev, mode: 'replay', extraSources: fx.extraSources, allowExample: true });
-  assert.deepEqual(report.summary, { text: 'Lumenstack received a verdict of APPROVE under the published rules.', source: 'model' });
+  assert.deepEqual(report.summary, { text: 'Lumenstack received a verdict of APPROVE under the published rules.', headline: 'Lumenstack received a verdict of APPROVE under the published rules.', notes: [], source: 'model' });
 });
 
 test('map is called without instructions, which would filter the site map down to a URL or two', async () => {

@@ -45,6 +45,14 @@ const VERIFY_SCHEMA = {
   properties: { results: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['check_id', 'result'], properties: { check_id: { type: 'string' }, result: { type: 'string', enum: ['SUPPORTS', 'PARTIAL', 'DOES_NOT_SUPPORT'] } } } } },
 };
 
+const SUMMARY_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['headline', 'notes'],
+  properties: {
+    headline: { type: 'string', description: 'One or two plain sentences, at most 45 words: the verdict and the reason the rules produced it.' },
+    notes: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['check_id', 'note'], properties: { check_id: { type: 'string' }, note: { type: 'string', description: 'One sentence, at most 30 words.' } } } },
+  },
+};
+
 const STATUS_GUIDE = `Choose proposed_status for each check:
 - VERIFIED: a page states the control, commitment or term the check asks about. Quote the sentence that states it.
 - GATED: a page says the evidence exists but is only available on request, under NDA or behind a login. Quote that sentence.
@@ -151,11 +159,13 @@ export function createClaudeEvaluator({ model = MODEL } = {}) {
         findings: report.findings.map((f) => ({ check: `${f.check_id} ${f.title}`, status: f.status, severity: f.severity, claim: f.claim, reason: f.reason })),
         flags: report.flags.map((f) => ({ title: f.title, severity: f.severity })),
       };
-      const text = await call({
-        effort: 'low', maxTokens: 3000, signal,
-        content: `Write the executive summary for this vendor audit report: three to five sentences of plain prose for a procurement reviewer. The verdict and score below were computed by fixed rules and are final; describe them, do not second-guess or soften them. Lead with the verdict and why the rules produced it, then what was verified, then what is missing or risky and what to ask the vendor for. Say "no public record found in these searches" rather than claiming something does not exist. Use only the facts given here.\n\n${JSON.stringify(facts, null, 1)}`,
+      // The page lists every risk and gap itself, from the findings. The model adds only what a list of
+      // statuses cannot say: one headline, and the caveats a reviewer would want before acting.
+      const out = await call({
+        effort: 'low', maxTokens: 3000, signal, schema: SUMMARY_SCHEMA,
+        content: `Write the top of the executive summary for this vendor audit report, for a procurement reviewer who will read it in ten seconds.\n\nheadline: one or two plain sentences, at most 45 words. State the verdict and the reason the rules produced it. The verdict and score were computed by fixed rules and are final; describe them, do not second-guess or soften them. Do not list every check: the page shows the risks, gaps and verified items as a list right below your headline.\n\nnotes: zero to three caveats that the status of a check does not show on its own and that would change how a reviewer reads it. Examples: a risk that concerns website visitors rather than customer data in the product; a verified statement that is guidance rather than a commitment; a page that says it may be out of date. One sentence each, at most 30 words, each tied to the check_id it qualifies. If there is nothing of that kind, return an empty list. Do not restate a finding, and do not add advice.\n\nSay "no public record found in these searches" rather than claiming something does not exist. Use only the facts given here. Plain text, no Markdown.\n\n${JSON.stringify(facts, null, 1)}`,
       });
-      return text.trim();
+      return { headline: String(out.headline || '').trim(), notes: (out.notes || []).filter((n) => n?.note).slice(0, 3).map((n) => ({ check_id: String(n.check_id || ''), note: String(n.note).trim() })) };
     },
   };
 }

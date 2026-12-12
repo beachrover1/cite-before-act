@@ -5,6 +5,7 @@ import Globe from './Globe.jsx';
 import { Brand } from './Home.jsx';
 import Stream from './Stream.jsx';
 import Checklist from './Checklist.jsx';
+import Summary from './Summary.jsx';
 import { EvidenceDrawer, ReviewDialog } from './Dialogs.jsx';
 import { ScoreGauge, CoverageRing, CheckMatrix, ContributionBars, EvidenceFunnel, StageBudgets, IncidentTimeline, VerdictLadder, TierMix } from './charts.jsx';
 import { Icon, VERDICT, ROLE, STATUS, host, fmtMs, fmtTime } from '../meta.jsx';
@@ -205,16 +206,7 @@ export default function AuditView({ config, auditId, reportId: initialReportId, 
             <>
               <section className="grid g-summary">
                 <div className="card card-summary">
-                  <h3 className="card-title">Executive summary<span>{report.summary.source === 'model' ? 'written by the model after the verdict was fixed' : 'generated from a fixed template'}</span></h3>
-                  <p className="summary">{report.summary.text}</p>
-                  {report.flags.map((f) => (
-                    <div key={f.id} className="flag">
-                      <div className="flag-head"><span className="chip"><Icon name="alert" size={13} style={{ color: 'var(--crit)' }} />{f.severity} risk</span><strong>{f.title}</strong></div>
-                      <p>{f.claim}</p>
-                      <blockquote>{f.evidence_quote}</blockquote>
-                      <button type="button" className="link" onClick={() => setDrawer({ url: f.source_url, quote: f.evidence_quote, title: f.title })}><Icon name="eye" size={14} />View in captured page · {host(f.source_url)}</button>
-                    </div>
-                  ))}
+                  <Summary report={report} onPick={pick} onView={(url, quote, title) => setDrawer({ url, quote, title })} />
                 </div>
                 <div className="card card-requests">
                   <h3 className="card-title">Request from the vendor<span>{report.requests.length ? `${report.requests.length} item${report.requests.length > 1 ? 's' : ''}` : 'nothing outstanding'}</span></h3>

@@ -57,6 +57,21 @@ export function pageKey(url) {
 
 const isPreview = (text) => text.length <= 203 && text.trimEnd().endsWith('...');
 
+/** Template headline: the verdict and why, in one or two sentences. */
+export function templateHeadline(r) {
+  const name = r.vendor.name;
+  const reasons = r.verdict.reasons.join('; ');
+  if (r.findings.every((f) => f.status === 'NOT_FOUND' && /did not (complete|finish)|not assessed/i.test(f.reason || ''))) {
+    return `No check was assessed for ${name}: the model call did not complete, so every check is recorded as Not found. This says nothing about the vendor. Run the audit again.`;
+  }
+  return {
+    APPROVE: `The public evidence for ${name} passed the verdict rules: no critical-weight check is missing and no High or Medium risk was found.`,
+    CONDITIONAL_REVIEW: `${name} can be used only after a reviewer resolves specific items. ${reasons}.`,
+    INSUFFICIENT_EVIDENCE: `There is not enough public evidence to decide on ${name}. ${reasons}. This is not a rejection: nothing here shows serious risk.`,
+    REJECT: `The rules returned REJECT for ${name} on positive evidence of serious risk. ${reasons}.`,
+  }[r.verdict.computed];
+}
+
 export function templateSummary(r) {
   const name = r.vendor.name;
   const reasons = r.verdict.reasons.join('; ');
@@ -612,12 +627,15 @@ export async function runAudit({ input, provider, evaluator, mode = 'live', emit
     invariants: null,
   };
 
-  let summary = { text: templateSummary(report), source: 'template' };
+  let summary = { text: templateSummary(report), headline: templateHeadline(report), notes: [], source: 'template' };
   if (typeof evaluator.summarize === 'function' && remaining() > 8000 && tokensLeft() && !evalError) {
     try {
-      const text = await model((signal) => evaluator.summarize(report, { signal }));
-      const plain = String(text || '').replace(/\*\*|__/g, '').replace(/^\s*executive summary\s*[:.\-–]\s*/i, '').trim();
-      if (plain.length > 40) summary = { text: plain, source: 'model' };
+      const out = await model((signal) => evaluator.summarize(report, { signal }));
+      const plainText = (s) => String(s || '').replace(/\*\*|__/g, '').replace(/^\s*executive summary\s*[:.\-–]\s*/i, '').replace(/\s+/g, ' ').trim();
+      const headline = plainText(typeof out === 'string' ? out : out?.headline);
+      const ids = new Set([...CHECKS.map((c) => c.id), ...flags.map((f) => f.id)]);
+      const notes = (typeof out === 'string' ? [] : out?.notes || []).map((n) => ({ check_id: ids.has(n.check_id) ? n.check_id : null, note: plainText(n.note) })).filter((n) => n.note).slice(0, 3);
+      if (headline.length > 40) summary = { text: [headline, ...notes.map((n) => n.note)].join(' '), headline, notes, source: 'model' };
     } catch { /* the template stands */ }
   }
   report.summary = summary;

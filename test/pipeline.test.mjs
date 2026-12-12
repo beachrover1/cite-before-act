@@ -168,3 +168,47 @@ test('Markdown export carries the verdict, findings, gate log and disclaimer', a
   assert.ok(md.trimEnd().endsWith(DISCLAIMER));
   assert.ok(templateSummary(report).startsWith('The rules returned REJECT for BrightPath AI'));
 });
+
+test('summary points: critical issues are ranked by code from the findings, not written by the model', async () => {
+  const { summaryPoints, headlineOf } = await import('../server/points.mjs');
+  const bp = summaryPoints((await demo('brightpath')).report);
+  // High risks and the injection flag first, then critical-weight checks with no evidence.
+  assert.deepEqual(bp.critical.map((i) => `${i.id}:${i.label}`), ['X1:High risk', 'P1:High risk', 'H1:High risk', 'S1:No evidence', 'P3:No evidence', 'L1:No evidence']);
+  assert.match(bp.critical.find((i) => i.id === 'S1').text, /failed the gate and was discarded/);
+  assert.match(bp.critical.find((i) => i.id === 'P1').text, /contradict each other/);
+  assert.deepEqual(bp.other.map((i) => `${i.id}:${i.label}`), ['H2:Medium risk', 'L3:Low risk']);
+  assert.deepEqual(bp.verified, ['S2', 'P2']);
+  assert.deepEqual(bp.noSignal, ['H3', 'H4']);
+
+  const lu = summaryPoints((await demo('lumenstack')).report);
+  assert.deepEqual(lu.critical, []);
+  assert.deepEqual(lu.other.map((i) => i.id), ['H4']);
+  assert.deepEqual(lu.open, ['S3']);
+
+  const qh = summaryPoints((await demo('quietharbor')).report);
+  assert.deepEqual(qh.critical.map((i) => `${i.id}:${i.label}`), ['L1:No evidence', 'S1:Self-attested only']);
+  assert.deepEqual(qh.other.map((i) => i.id), ['P2', 'L3']);
+
+  assert.equal(headlineOf({ text: 'Databricks received a REJECT verdict with a risk score of 28. The first (P3) is that the notice says more.' }), 'Databricks received a REJECT verdict with a risk score of 28.');
+  assert.equal(headlineOf({ headline: 'Short.', text: 'Short. More.' }), 'Short.');
+});
+
+test('when the model call fails, the summary says no check was assessed and lists no vendor issues', async () => {
+  const { summaryPoints } = await import('../server/points.mjs');
+  const { report } = await demo('lumenstack', { evaluator: () => ({ model: 'broken', usage: { input: 0, output: 0, calls: 0 }, evaluate: async () => { throw new Error('Request timed out'); }, repair: async () => [], verify: async () => [] }) });
+  assert.match(report.summary.headline, /^No check was assessed for Lumenstack: the model call did not complete/);
+  const pts = summaryPoints(report);
+  assert.equal(pts.notAssessed, true);
+  assert.deepEqual(pts.critical, []);
+});
+
+test('a structured model summary keeps the headline and at most three notes tied to real checks', async () => {
+  const fx = FIXTURES.brightpath;
+  const ev = (f) => ({ ...createReplayEvaluator(f, { speed: Infinity }), summarize: async () => ({ headline: '**BrightPath AI** was rejected because three High risk flags were found under the fixed rules.', notes: [{ check_id: 'P1', note: 'The terms are newer than the privacy policy.' }, { check_id: 'ZZ', note: 'Unknown check id is kept as a general note.' }, { check_id: 'H1', note: 'c' }, { check_id: 'H2', note: 'dropped: fourth' }] }) });
+  const { report } = await demo('brightpath', { evaluator: ev });
+  assert.equal(report.summary.source, 'model');
+  assert.equal(report.summary.headline, 'BrightPath AI was rejected because three High risk flags were found under the fixed rules.');
+  assert.deepEqual(report.summary.notes.map((n) => n.check_id), ['P1', null, 'H1']);
+  assert.ok(toMarkdown(report).includes('**Critical issues**'));
+  assert.ok(toMarkdown(report).includes('- **X1 · High risk**'));
+});

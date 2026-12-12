@@ -1,5 +1,6 @@
 // Markdown export and the disclaimer shown on every page and in every export (PRD §12).
 import { PILLARS } from './config.mjs';
+import { summaryPoints, headlineFor } from './points.mjs';
 
 export const DISCLAIMER = 'Decision support based on public sources at a point in time. Not legal advice and not a compliance certification.';
 
@@ -30,7 +31,16 @@ export function toMarkdown(report, reviews = []) {
   }
   p('');
 
-  p('## Executive summary', '', r.summary.text, '', `_${r.summary.source === 'model' ? 'Written by the model after the verdict was fixed.' : 'Generated from a fixed template.'}_`, '');
+  const pts = summaryPoints(r);
+  p('## Executive summary', '', headlineFor(r, pts), '');
+  p(`_Headline ${r.summary.source === 'model' ? 'written by the model after the verdict was fixed' : 'generated from a fixed template'}; the points below are derived from the findings by code._`, '');
+  p('**Critical issues**', '');
+  if (!pts.critical.length) p(pts.notAssessed ? '- None listed: no check was assessed in this run.' : '- None under the rules.');
+  for (const i of pts.critical) p(`- **${i.id} · ${i.label}** · ${i.title}: ${i.text}`);
+  p('');
+  if (pts.other.length) { p('**Also flagged**', ''); for (const i of pts.other) p(`- **${i.id} · ${i.label}** · ${i.title}: ${i.text}`); p(''); }
+  if (r.summary.notes?.length) { p('**Reviewer notes (model-written)**', ''); for (const n of r.summary.notes) p(`- ${n.check_id ? `${n.check_id}: ` : ''}${n.note}`); p(''); }
+  p(`Verified: ${pts.verified.join(', ') || 'none'} · No signal found: ${pts.noSignal.join(', ') || 'none'} · Open: ${pts.open.join(', ') || 'none'}`, '');
 
   if (r.flags.length) {
     p('## Supplementary flags', '');
