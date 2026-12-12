@@ -145,3 +145,58 @@ test('a model-written summary is stored as plain prose', async () => {
   const { report } = await runAudit({ input: validateIntake(fx.input, { allowExample: true }).input, provider: createReplayProvider(fx, { speed: Infinity }), evaluator: ev, mode: 'replay', extraSources: fx.extraSources, allowExample: true });
   assert.deepEqual(report.summary, { text: 'Lumenstack received a verdict of APPROVE under the published rules.', source: 'model' });
 });
+
+test('map is called without instructions, which would filter the site map down to a URL or two', async () => {
+  const fx = FIXTURES.lumenstack;
+  const base = createReplayProvider(fx, { speed: Infinity });
+  const seen = [];
+  await run(fx, { ...base, map: async (d, o) => { seen.push(o); return base.map(d, o); } });
+  assert.equal(seen.length, 1);
+  assert.equal('instructions' in seen[0], false);
+  assert.deepEqual([seen[0].maxDepth, seen[0].limit], [2, 60]);
+});
+
+test('a page seen with and without a query string is captured without it', async () => {
+  const fx = FIXTURES.lumenstack;
+  const base = createReplayProvider(fx, { speed: Infinity });
+  const extracted = [];
+  const { report } = await run(fx, {
+    ...base,
+    map: async (d) => ['https://trust.lumenstack.example/?_locale=en', ...(await base.map(d))],
+    extract: async (url) => { extracted.push(url); return base.extract(url); },
+  });
+  assert.ok(extracted.includes('https://trust.lumenstack.example/'));
+  assert.ok(!extracted.some((u) => u.includes('_locale')));
+  assert.equal(report.score, 3);
+});
+
+test('a failed extract is retried without its query string and stored under the URL that worked', async () => {
+  const fx = FIXTURES.lumenstack;
+  const base = createReplayProvider(fx, { speed: Infinity });
+  const withQuery = 'https://trust.lumenstack.example/?_locale=en';
+  const { report } = await run(fx, {
+    ...base,
+    map: async (d) => (await base.map(d)).map((u) => (u === 'https://trust.lumenstack.example/' ? withQuery : u)),
+    search: async (q, o) => (await base.search(q, o)).filter((r) => r.url !== 'https://trust.lumenstack.example/'),
+    extract: async (url) => { if (url.includes('?')) throw new Error('Failed to fetch url'); return base.extract(url); },
+  });
+  assert.ok(report.evidence.some((e) => e.url === 'https://trust.lumenstack.example/'));
+  assert.equal(report.unreadable.length, 0);
+  assert.equal(report.findings.find((f) => f.check_id === 'S1').status, 'VERIFIED');
+  assert.equal(report.invariants.ok, true);
+});
+
+test('identical content under a second URL (a redirect alias) is stored once', async () => {
+  const fx = FIXTURES.lumenstack;
+  const base = createReplayProvider(fx, { speed: Infinity });
+  const alias = 'https://trustcenter.lumenstack.example/';
+  const { report } = await run(fx, {
+    ...base,
+    map: async (d) => [alias, ...(await base.map(d))],
+    extract: async (url) => base.extract(url === alias ? 'https://trust.lumenstack.example/' : url),
+  });
+  const hashes = report.evidence.map((e) => e.content_hash);
+  assert.equal(new Set(hashes).size, hashes.length);
+  assert.equal(report.evidence.filter((e) => /trust(center)?\.lumenstack/.test(e.url)).length, 1);
+  assert.equal(report.invariants.ok, true);
+});

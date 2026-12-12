@@ -20,7 +20,6 @@ const iso = (d) => d.toISOString().slice(0, 10);
 const short = (e) => String(e?.message || e || 'failed').replace(/\s+/g, ' ').slice(0, 140);
 const HISTORY = CHECKS.filter((c) => c.pillar === 'history');
 const CRAWL_SELECT = ['/(security|trust|compliance|privacy|legal|terms|dpa|data-processing|subprocessors?|sub-processors?|ai|policies|policy|status|gdpr).*'];
-const MAP_INSTRUCTIONS = 'Find security, trust, compliance, privacy, legal, terms, DPA, subprocessor, AI policy and status pages.';
 const GATED_HINT = /request access|under nda|upon request|on request|available to customers|sign in to (?:view|access)|log ?in to (?:view|access)|behind (?:a )?login/i;
 // Which page categories could hold the document a check asks for (used for the unreadable-document note).
 const CHECK_CATEGORIES = { S1: ['trust', 'security'], S2: ['security', 'trust'], S3: ['security', 'trust'], P1: ['ai', 'privacy'], P2: ['privacy', 'dpa'],
@@ -206,6 +205,9 @@ export async function runAudit({ input, provider, evaluator, mode = 'live', emit
     if (store.has(url)) return store.get(url);
     const text = String(rawText ?? '');
     if (text.trim().length < 120) { markUnreadable(url, 'page returned no readable text'); return null; }
+    const hash = sha256(text);
+    const twin = [...store.values()].find((x) => x.content_hash === hash);
+    if (twin) return twin; // same bytes under another URL (a redirect alias): keep the first capture only
     urlLog.add(url);
     const cls = classify(url);
     const meta = urlMeta.get(url) || {};
@@ -214,7 +216,7 @@ export async function runAudit({ input, provider, evaluator, mode = 'live', emit
     const hits = scanInjection(text);
     const rec = {
       url, title: extra.title || meta.title || null, text, tier: cls.tier, category: cls.category, source_type: cls.source_type, vendor: isVendor,
-      retrieved_at: new Date().toISOString(), content_hash: sha256(text), tool: toolName, chars: text.length,
+      retrieved_at: new Date().toISOString(), content_hash: hash, tool: toolName, chars: text.length,
       last_updated: parsePageDate(text), published_date: extra.published_date || meta.published_date || null,
       entity_match: match, gated_hint: GATED_HINT.test(text), injection: hits.length > 0,
     };
@@ -248,9 +250,11 @@ export async function runAudit({ input, provider, evaluator, mode = 'live', emit
     return { ok: r.ok, results };
   }
 
+  // No `instructions` on map: with them Tavily filters the site map down to a URL or two (1 of 11 on a
+  // live run), which starves discovery. Code ranks the full list instead (tiers.mjs).
   async function runMap(domain) {
     toolCalls.map++;
-    const r = await tool('tavily-map', domain, (signal) => provider.map(domain, { maxDepth: 2, limit: 60, instructions: MAP_INSTRUCTIONS, signal }));
+    const r = await tool('tavily-map', domain, (signal) => provider.map(domain, { maxDepth: 2, limit: 60, signal }));
     const urls = r.ok ? (r.value || []) : [];
     queries.push({ kind: `map:${domain}`, query: `map ${domain}`, window: null, ok: r.ok, result_count: urls.length, error: r.ok ? null : r.error });
     if (r.ok) logUrls(urls, `map ${domain}`);
@@ -294,7 +298,10 @@ export async function runAudit({ input, provider, evaluator, mode = 'live', emit
   function candidates() {
     const seen = new Set([...store.keys(), ...unreadable.map((u) => u.url)].map(keyOf));
     const all = [];
-    for (const url of urlLog) {
+    // A page seen both with and without a query string is captured without it: tracking parameters
+    // add nothing and some of them make the fetch fail.
+    const bare = (u) => { try { return new URL(u).search === '' ? 0 : 1; } catch { return 1; } };
+    for (const url of [...urlLog].sort((a, b) => bare(a) - bare(b))) {
       const cls = classify(url);
       if (cls.ignored) continue;
       const key = keyOf(url);
@@ -331,7 +338,18 @@ export async function runAudit({ input, provider, evaluator, mode = 'live', emit
     pagesAttempted++;
     let label = url;
     try { const u = new URL(url); label = `${hostOf(url)}${u.pathname === '/' ? '' : u.pathname}`; } catch { /* keep url */ }
-    const r = await tool('tavily-extract', label, (signal) => provider.extract(url, { signal }));
+    let r = await tool('tavily-extract', label, (signal) => provider.extract(url, { signal }));
+    if (!r.ok && r.error !== 'hard stop reached') {
+      let stripped = null;
+      try { const u = new URL(url); if (u.search) { u.search = ''; stripped = u.toString(); } } catch { /* not a URL we can rewrite */ }
+      if (stripped && !store.has(stripped) && isPublicUrl(stripped, { allowExample })) {
+        const again = await tool('tavily-extract', `${label} (without query string)`, (signal) => provider.extract(stripped, { signal }), { attempts: 1 });
+        if (again.ok) {
+          logUrls([stripped], 'extract');
+          return storePage(stripped, again.value?.text, 'tavily-extract', { title: again.value?.title || urlMeta.get(url)?.title, published_date: again.value?.published_date || urlMeta.get(url)?.published_date });
+        }
+      }
+    }
     if (!r.ok) { markUnreadable(url, r.error === 'hard stop reached' ? 'not captured before the hard stop' : `page could not be captured: ${r.error}`); return null; }
     return storePage(url, r.value?.text, 'tavily-extract', { title: r.value?.title, published_date: r.value?.published_date });
   }
