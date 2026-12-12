@@ -28,7 +28,7 @@ const PORT = Number(process.env.PORT || 8787);
 const DIST = path.join(ROOT, 'web', 'dist');
 const MAX_RUNNING = 3;
 const VERDICTS = ['APPROVE', 'CONDITIONAL_REVIEW', 'INSUFFICIENT_EVIDENCE', 'REJECT'];
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.ico': 'image/x-icon' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.ico': 'image/x-icon', '.mp4': 'video/mp4' };
 
 const audits = new Map(); // id -> {events: [], listeners: Set, done: boolean}
 const running = () => [...audits.values()].filter((a) => !a.done).length;

@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "server": "node server/index.mjs",
-    "build": "vite build web",
+    "build": "vite build web && node scripts/copy-pitch.mjs",
     "start": "npm run build && node server/index.mjs",
     "test": "node --test test/*.test.mjs",
     "audit": "node server/cli.mjs"

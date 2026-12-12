@@ -4,7 +4,7 @@
 
 Rebuilt from `REBUILD-PRD.md` (the spec) and `REBUILD-PRD-ui-source.md` (verbatim UI, rules, prompts and demo fixtures).
 
-**Pitch video (30 s):** [pitch/cite-before-act-pitch.mp4](pitch/cite-before-act-pitch.mp4)
+**Live app:** https://cite-before-act.vercel.app · **Pitch video (30 s):** https://cite-before-act.vercel.app/pitch.mp4
 
 ## Run
 
