@@ -104,6 +104,8 @@ export function templateSummary(r) {
  * @param {(type: string, data?: object) => void} [o.emit]
  * @returns {Promise<{report: object, content: Record<string, string>}>}
  */
+const MODEL_RETRY_MIN_MS = 40_000; // an evaluation takes about 25 to 30 s
+
 export async function runAudit({ input, provider, evaluator, mode = 'live', emit: rawEmit = () => {}, now = new Date(), extraSources = {}, allowExample = false, hardStopMs = BUDGET.hardStopMs }) {
   const started = Date.now();
   const deadline = started + hardStopMs;
@@ -447,7 +449,18 @@ export async function runAudit({ input, provider, evaluator, mode = 'live', emit
   const evalError = await stage('evaluation', async () => {
     const ctx = modelCtx();
     emit('model.call', { role: 'evaluate', pages: ctx.pages.length });
-    const raw = await model((signal) => evaluator.evaluate({ ...ctx, signal, onProgress: (p) => emit('model.progress', { progress: p }) }));
+    const attempt = () => model((signal) => evaluator.evaluate({ ...ctx, signal, onProgress: (p) => emit('model.progress', { progress: p }) }));
+    let raw;
+    try { raw = await attempt(); } catch (e) {
+      // One retry for a failure that may pass on a second try (a timeout, a dropped connection, an
+      // overloaded API), and only while there is time for a full evaluation before the hard stop.
+      // A decline, a cut-off answer, the token cap and the hard stop would fail the same way again.
+      const final = /hard stop|token cap|declined|cut off/i.test(short(e));
+      if (final || remaining() < MODEL_RETRY_MIN_MS || !tokensLeft()) throw e;
+      emit('model.retry', { role: 'evaluate', detail: `Model call failed (${short(e)}); trying once more.` });
+      emit('model.call', { role: 'evaluate', pages: ctx.pages.length });
+      raw = await attempt();
+    }
     emit('model.progress', { progress: 1 });
     const co = coerceProposals(raw);
     proposals = co.proposals;

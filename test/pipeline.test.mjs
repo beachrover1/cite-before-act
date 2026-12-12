@@ -212,3 +212,35 @@ test('a structured model summary keeps the headline and at most three notes tied
   assert.ok(toMarkdown(report).includes('**Critical issues**'));
   assert.ok(toMarkdown(report).includes('- **X1 · High risk**'));
 });
+
+test('a model call that times out is retried once, and the audit then completes normally', async () => {
+  let calls = 0; const events = [];
+  const fixture = FIXTURES.lumenstack;
+  const base = createReplayEvaluator(fixture, { speed: Infinity });
+  const { report } = await runAudit({
+    input: validateIntake(fixture.input, { allowExample: true }).input, provider: createReplayProvider(fixture, { speed: Infinity }), mode: 'replay', allowExample: true,
+    emit: (e) => events.push(e),
+    evaluator: { ...base, evaluate: async (ctx) => { if (++calls === 1) throw new Error('Request to api.anthropic.com timed out'); return base.evaluate(ctx); } },
+  });
+  assert.equal(calls, 2);
+  assert.equal(events.filter((e) => e.type === 'model.retry').length, 1);
+  assert.equal(report.verdict.computed, 'APPROVE');
+  assert.equal(report.score, 3);
+  assert.equal(report.usage.stages.evaluation.error, null);
+});
+
+test('the model call is not retried twice, after a decline, or with too little time left', async () => {
+  const fixture = FIXTURES.lumenstack;
+  const run = async (err, hardStopMs) => {
+    let calls = 0;
+    const base = createReplayEvaluator(fixture, { speed: Infinity });
+    const { report } = await runAudit({
+      input: validateIntake(fixture.input, { allowExample: true }).input, provider: createReplayProvider(fixture, { speed: Infinity }), mode: 'replay', allowExample: true, hardStopMs,
+      evaluator: { ...base, evaluate: async () => { calls++; throw new Error(err); } },
+    });
+    return { calls, verdict: report.verdict.computed, error: report.usage.stages.evaluation.error };
+  };
+  assert.deepEqual(await run('Request timed out'), { calls: 2, verdict: 'INSUFFICIENT_EVIDENCE', error: 'Request timed out' });
+  assert.equal((await run('model declined the request')).calls, 1);
+  assert.equal((await run('Request timed out', 30_000)).calls, 1);
+});

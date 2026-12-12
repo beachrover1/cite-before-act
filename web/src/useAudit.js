@@ -34,6 +34,7 @@ function reducer(s, e) {
     case 'followup.start': add({ kind: 'note', text: `Follow-up round for critical checks with no evidence: ${e.checks.join(', ')}` }); break;
     case 'domain.redirect': add({ kind: 'note', text: `${e.from} redirects to ${e.to}. Added as a vendor domain; map and crawl run there.` }); break;
     case 'followup.empty': add({ kind: 'note', text: e.detail }); break;
+    case 'model.retry': add({ kind: 'note', text: e.detail }); break;
     case 'invariant.violation': add({ kind: 'gate', action: 'invariant', detail: e.problems.join('; ') }); break;
     case 'report.ready': n.verdict = e.verdict; add({ kind: 'ready', verdict: e.verdict, score: e.score, duration_ms: e.duration_ms }); break;
     case 'report.saved': n.reportId = e.id; n.done = true; break;
