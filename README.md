@@ -34,6 +34,22 @@ npm run audit -- --name "Acme" --domain acme.com --sensitivity personal --ai
 
 CLI flags: `--extra a.com,b.com`, `--json`, `--md`, `--no-save`. It exits non-zero if a report invariant fails.
 
+## Reading a report
+
+- **Executive summary.** A one or two sentence headline, then a ranked list: **Critical issues** (High risks, flags, critical-weight checks with no evidence), **Also flagged** (Medium and Low risks, claims only partly backed by their quote), and a tally of Verified, No signal found and Open checks. The list is derived by code from the gated findings (`server/points.mjs`), so the model cannot leave a risk out. The model writes only the headline and up to three caveats shown as reviewer notes. The Markdown export has the same structure.
+- **Run again with other settings.** A live report has a button that reopens the form with the vendor, domains, data level and AI setting filled in. Change them and run: this starts a new audit, and the earlier report stays unchanged in the ledger. Each run is a full live audit.
+- **Data level and AI vendor.** These change how much certain checks weigh, not what is searched. Personal data raises P2, P3 and L1 to critical weight; Regulated also raises S2, L2 and H2; AI vendor raises P1.
+- **Failed model call.** A run where the model call did not complete says so in the summary: no check was assessed, and the Insufficient evidence verdict says nothing about the vendor.
+
+## Live audit behaviour
+
+Where the build departs from, or adds to, the PRD after testing against real vendors:
+
+- **Map runs without `instructions`.** With them Tavily filtered a site map from 11 URLs to 1 and ran about eight times slower. Code ranks the full list instead.
+- **Query strings.** A page seen with and without a query string is captured without it, and a failed capture is retried once without its query string.
+- **Duplicate pages.** Identical content under a second URL (a redirect alias) is stored once, and the same path on two of a vendor's own domains counts as one page, so duplicates do not use up the eight page slots.
+- **Model retry.** The evaluation call is retried once after a timeout or dropped connection, if at least 40 s remain before the 120 s hard stop. A decline, a cut-off answer, the token cap and the hard stop are not retried.
+
 ## Demo vendors
 
 | Demo | Verdict | Score | Coverage | Gate |
@@ -46,7 +62,7 @@ CLI flags: `--extra a.com,b.com`, `--json`, `--md`, `--no-save`. It exits non-ze
 
 ```
 server/     HTTP API + SSE (index), CLI, pipeline, ruleset (config), gatekeeper, scoring, tiers,
-            sections, domain, redirect, geo, reports, export, env, llm/ (claude, replay), providers/ (tavily-mcp, tavily, replay, live)
+            sections, domain, redirect, geo, reports, export, points (summary list), env, llm/ (claude, replay), providers/ (tavily-mcp, tavily, replay, live)
 fixtures/   the three recorded demo vendors
 web/        Vite + React UI
 test/       rules, pipeline, mcp, capture
