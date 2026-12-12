@@ -52,6 +52,15 @@ Where the build departs from, or adds to, the PRD after testing against real ven
 - **Duplicate pages.** Identical content under a second URL (a redirect alias) is stored once, and the same path on two of a vendor's own domains counts as one page, so duplicates do not use up the eight page slots.
 - **Model retry.** The evaluation call is retried once after a timeout or dropped connection, if at least 40 s remain before the 120 s hard stop. A decline, a cut-off answer, the token cap and the hard stop are not retried.
 
+## Deploying to Vercel
+
+The repo deploys as is: import it at vercel.com, and `vercel.json` builds the UI and routes `/api/*` to one function (`api/index.mjs`).
+
+- **Environment variables:** `TAVILY_API_KEY` and `ANTHROPIC_API_KEY` for live audits, and `CBA_ACCESS_CODE` so that only people with the code can run them. Without the keys the site runs the three recorded demos only.
+- **Reports are temporary there.** A Vercel function has no permanent disk, so reports are kept in `/tmp` and disappear when the function instance is recycled. Export a report (Markdown or JSON) to keep it.
+- **Progress stream.** An audit is started by one request and streamed by another. If Vercel routes them to different instances the stream is not found; run the audit again.
+
+
 ## Demo vendors
 
 | Demo | Verdict | Score | Coverage | Gate |

@@ -25,6 +25,7 @@ export default function Home({ config, go }) {
     ? { name: prefill.name, domain: prefill.domain, extra: prefill.extra || '', sensitivity: prefill.sensitivity, aiVendor: prefill.aiVendor }
     : { name: '', domain: '', extra: '', sensitivity: 'personal', aiVendor: false }));
   const [errors, setErrors] = useState({});
+  const [code, setCode] = useState(() => { try { return sessionStorage.getItem('cba:code') || ''; } catch { return ''; } });
   const [busy, setBusy] = useState(null);
   const [speed, setSpeed] = useState(1);
   const [active, setActive] = useState(null);
@@ -42,7 +43,9 @@ export default function Home({ config, go }) {
     if (form.name.trim().length < 2) errs.name = 'Enter the vendor name';
     if (!form.domain.trim()) errs.domain = 'Enter the vendor’s primary domain, for example vendor.com';
     if (Object.keys(errs).length) return setErrors(errs);
-    return start({ name: form.name, domain: form.domain, extraDomains: form.extra.split(/[,\s]+/).filter(Boolean), profile: { sensitivity: form.sensitivity, aiVendor: form.aiVendor } }, 'form');
+    if (config.accessCode && !code.trim()) return setErrors({ code: 'Enter the access code to run a live audit' });
+    try { sessionStorage.setItem('cba:code', code.trim()); } catch { /* storage unavailable */ }
+    return start({ name: form.name, domain: form.domain, extraDomains: form.extra.split(/[,\s]+/).filter(Boolean), profile: { sensitivity: form.sensitivity, aiVendor: form.aiVendor }, ...(config.accessCode ? { code: code.trim() } : {}) }, 'form');
   };
 
   const nodes = useMemo(() => {
@@ -101,6 +104,13 @@ export default function Home({ config, go }) {
               </fieldset>
               <label className="switch"><input type="checkbox" checked={form.aiVendor} onChange={set('aiVendor')} /><i /><span>AI vendor</span></label>
             </div>
+            {config.live && config.accessCode && (
+              <label className="field">
+                <span>Access code <small>live audits use paid APIs; the recorded demos below run without it</small></span>
+                <input type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" aria-invalid={!!errors.code} />
+                {errors.code && <em className="field-err">{errors.code}</em>}
+              </label>
+            )}
             <div className="intake-foot">
               <button className="btn btn-primary" type="submit" disabled={!config.live || busy === 'form'}>{busy === 'form' ? 'Starting…' : 'Run audit'}<Icon name="arrow" size={16} /></button>
               {!config.live

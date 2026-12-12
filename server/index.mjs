@@ -1,4 +1,5 @@
 // HTTP API, SSE stream and static UI. Binds to 127.0.0.1; credentials never reach the browser.
+// On Vercel the same handler runs as one function (api/index.mjs) and the UI is served as static files.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,6 +9,9 @@ import { loadEnv, credentialStatus } from './env.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 loadEnv(path.join(ROOT, '.env'));
+const ON_VERCEL = !!process.env.VERCEL;
+// A Vercel function has no permanent disk: reports live in /tmp and last only as long as the instance.
+if (ON_VERCEL && !process.env.CBA_DATA_DIR) process.env.CBA_DATA_DIR = '/tmp/cba-reports';
 
 const { MODEL, publicRuleset, CHECK_BY_ID } = await import('./config.mjs');
 const { validateIntake } = await import('./domain.mjs');
@@ -33,6 +37,8 @@ const json = (res, status, body) => { res.writeHead(status, { 'content-type': 'a
 const clean = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 function readJson(req) {
+  // Vercel may have parsed the body already.
+  if (ON_VERCEL && req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return Promise.resolve(req.body);
   return new Promise((resolve, reject) => {
     if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) return reject(Object.assign(new Error('Send application/json'), { status: 415 }));
     let size = 0;
@@ -54,7 +60,7 @@ function startAudit({ input, provider, evaluator, mode, extraSources, allowExamp
   audits.set(id, audit);
   const push = (e) => { audit.events.push(e); for (const l of audit.listeners) l(e); };
   const finish = () => { audit.done = true; for (const l of audit.listeners) l(null); setTimeout(() => audits.delete(id), 10 * 60_000).unref(); };
-  (async () => {
+  const work = (async () => {
     let last = { seq: -1, t: 0 };
     const emit = (e) => { last = e; push(e); };
     try {
@@ -69,7 +75,18 @@ function startAudit({ input, provider, evaluator, mode, extraSources, allowExamp
       finish();
     }
   })();
+  // Keep a Vercel function alive until the audit, which outlives the request that started it, is done.
+  try { globalThis[Symbol.for('@vercel/request-context')]?.get?.()?.waitUntil?.(work); } catch { /* not on Vercel */ }
   return id;
+}
+
+/** Live audits spend API credits. If CBA_ACCESS_CODE is set, a live audit needs it; demos never do. */
+function codeOk(given) {
+  const want = process.env.CBA_ACCESS_CODE;
+  if (!want) return true;
+  const a = crypto.createHash('sha256').update(String(given ?? '')).digest();
+  const b = crypto.createHash('sha256').update(want).digest();
+  return crypto.timingSafeEqual(a, b);
 }
 
 async function postAudit(req, res) {
@@ -86,6 +103,7 @@ async function postAudit(req, res) {
   const v = validateIntake(body);
   if (!v.ok) return json(res, 400, { error: 'Check the highlighted fields', errors: v.errors });
   const cred = credentialStatus();
+  if (cred.live && !codeOk(body.code)) return json(res, 403, { error: 'Enter the access code to run a live audit. The recorded demo vendors run without it.', errors: { code: 'Access code is missing or wrong' } });
   if (!cred.live) return json(res, 409, { error: `Live audits need ${cred.missing.join(' and ')}. The recorded demo vendors still run.` });
   const { createClaudeEvaluator } = await import('./llm/claude.mjs');
   const id = startAudit({ input: v.input, provider: createLiveProvider(), evaluator: createClaudeEvaluator(), mode: 'live' });
@@ -167,15 +185,17 @@ function serveStatic(req, res, pathname) {
   return fs.createReadStream(file).pipe(res);
 }
 
-const server = http.createServer(async (req, res) => {
+export async function handler(req, res) {
   try {
     const u = new URL(req.url, 'http://127.0.0.1');
+    // Vercel rewrites /api/* to this one function and passes the original path along.
+    if (u.searchParams.has('__path')) { u.pathname = '/api/' + u.searchParams.get('__path'); u.searchParams.delete('__path'); }
     const p = u.pathname;
     const m = (re) => re.exec(p);
     let r;
     if (p === '/api/config' && req.method === 'GET') {
       const cred = credentialStatus();
-      return json(res, 200, { live: cred.live, missing: cred.missing, model: MODEL, tavilyTransport: tavilyTransport(), demos: demoList(), ruleset: publicRuleset(), disclaimer: DISCLAIMER });
+      return json(res, 200, { live: cred.live, missing: cred.missing, model: MODEL, tavilyTransport: tavilyTransport(), accessCode: !!process.env.CBA_ACCESS_CODE, ephemeral: ON_VERCEL, demos: demoList(), ruleset: publicRuleset(), disclaimer: DISCLAIMER });
     }
     if (p === '/api/audits' && req.method === 'POST') return await postAudit(req, res);
     if ((r = m(/^\/api\/audits\/([a-f0-9]{16})\/events$/)) && req.method === 'GET') return streamEvents(req, res, r[1]);
@@ -195,9 +215,9 @@ const server = http.createServer(async (req, res) => {
     if (res.headersSent) return res.end();
     return json(res, e.status || 500, { error: e.status ? e.message : 'Internal error' });
   }
-});
+}
 
-server.listen(PORT, '127.0.0.1', () => {
+if (!ON_VERCEL) http.createServer(handler).listen(PORT, '127.0.0.1', () => {
   const cred = credentialStatus();
   console.log(`Cite-Before-Act API on http://127.0.0.1:${PORT} · ${cred.live ? `live mode (${MODEL}, Tavily over ${tavilyTransport()})` : `replay mode (missing ${cred.missing.join(', ')})`}`);
 });
