@@ -6,7 +6,7 @@ const LINES = [
   ['l1a', 'Vetting a vendor means reading hundreds of pages.'],
   ['l1b', 'A.I. can do it in seconds. But can you trust it?'],
   ['l2', 'Cite Before Act runs thirteen fixed checks on any vendor.'],
-  ['l3', 'Tavily gathers the evidence. Claude proposes the findings. Code verifies every quote.'],
+  ['l3', 'Tavily gathers the evidence. Claude proposes. Code verifies every quote.'],
   ['l4', 'No quote, no claim.'],
   ['l5', 'The verdict comes from published rules. Never from the model.'],
   ['l6', 'Cite Before Act. Vendor risk you can verify.'],
