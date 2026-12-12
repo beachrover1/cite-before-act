@@ -89,6 +89,18 @@ export default function AuditView({ config, auditId, reportId: initialReportId, 
     );
   }
 
+  // Reports are immutable, so "going back" means a new audit: reopen the form with this vendor filled in.
+  const rerun = () => {
+    const v = report.vendor;
+    try {
+      sessionStorage.setItem('cba:prefill', JSON.stringify({
+        name: v.name, domain: v.domain, extra: (v.domains || []).filter((d) => d !== v.domain).join(', '),
+        sensitivity: report.profile?.sensitivity || 'personal', aiVendor: !!report.profile?.aiVendor, from: report.id,
+      }));
+    } catch { /* storage unavailable: the form simply opens empty */ }
+    go('#/');
+  };
+
   return (
     <div className="audit">
       <header className="topbar">
@@ -103,6 +115,7 @@ export default function AuditView({ config, auditId, reportId: initialReportId, 
             : report && <span className="mono muted">{fmtTime(report.created_at)}</span>}
           {report && (
             <div className="actions">
+              {report.mode === 'live' && <button type="button" className="btn btn-ghost" onClick={rerun} title="Open the form with this vendor filled in, so you can change the data level or AI setting and audit again"><Icon name="back" size={15} />Run again<span className="hide-sm">&nbsp;with other settings</span></button>}
               <button type="button" className="btn btn-ghost" onClick={copy}><Icon name={copied ? 'check' : 'copy'} size={15} />{copied ? 'Copied' : 'Copy'}</button>
               <a className="btn btn-ghost" href={api.exportUrl(report.id, 'md')} download><Icon name="down" size={15} />Markdown</a>
               <a className="btn btn-ghost" href={api.exportUrl(report.id, 'json')} download><Icon name="down" size={15} />JSON</a>

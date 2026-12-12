@@ -540,3 +540,4 @@ span.issue-id { cursor: default; }
 .findings, .finding { grid-template-columns: minmax(0, 1fr); }
 .finding header { grid-template-columns: auto minmax(0, 1fr) auto; }
 .context, .contra, .discarded, .searched { grid-template-columns: minmax(0, 1fr); }
+.prefill-note { margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); font-size: 13px; line-height: 1.5; }

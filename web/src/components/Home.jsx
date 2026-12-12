@@ -18,7 +18,12 @@ export function Brand({ onClick }) {
 
 export default function Home({ config, go }) {
   const [reports, setReports] = useState([]);
-  const [form, setForm] = useState({ name: '', domain: '', extra: '', sensitivity: 'personal', aiVendor: false });
+  const [prefill] = useState(() => {
+    try { const p = JSON.parse(sessionStorage.getItem('cba:prefill')); sessionStorage.removeItem('cba:prefill'); return p && p.name ? p : null; } catch { return null; }
+  });
+  const [form, setForm] = useState(() => (prefill
+    ? { name: prefill.name, domain: prefill.domain, extra: prefill.extra || '', sensitivity: prefill.sensitivity, aiVendor: prefill.aiVendor }
+    : { name: '', domain: '', extra: '', sensitivity: 'personal', aiVendor: false }));
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(null);
   const [speed, setSpeed] = useState(1);
@@ -64,6 +69,12 @@ export default function Home({ config, go }) {
           <p className="lede">Claude proposes findings about a vendor. Code decides the outcome: every URL and every quote is matched against the text captured in the audit, and the score and verdict come from published rules.</p>
 
           <form className="intake" onSubmit={submit} noValidate>
+            {prefill && (
+              <p className="prefill-note">
+                Filled in from the last {prefill.name} audit ({SENS.find(([v]) => v === prefill.sensitivity)?.[1] || prefill.sensitivity}{prefill.aiVendor ? ', AI vendor' : ''}). Change the settings and run again; this starts a new audit and the earlier report stays in the ledger.
+                {' '}<button type="button" className="link" onClick={() => go(`#/report/${prefill.from}`)}>Back to that report</button>
+              </p>
+            )}
             <div className="field-row">
               <label className="field">
                 <span>Vendor name</span>
